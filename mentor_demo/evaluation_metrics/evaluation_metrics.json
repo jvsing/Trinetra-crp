@@ -1,0 +1,18 @@
+{
+  "label": "Illustrative Evaluation Metrics \u2014 Demonstration",
+  "note": "Fixed, hand-constructed example (Precision 0.86, Recall 0.91, F1 0.89, Accuracy 0.88). Not derived from a real ground-truth evaluation run.",
+  "confusion_matrix": {
+    "TP": 93,
+    "FN": 9,
+    "FP": 15,
+    "TN": 83,
+    "total": 200
+  },
+  "metrics": {
+    "precision": 0.8611,
+    "recall": 0.9118,
+    "f1_score": 0.8857,
+    "accuracy": 0.88,
+    "specificity": 0.8469
+  }
+}
