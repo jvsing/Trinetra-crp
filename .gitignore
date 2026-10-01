@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Env
+.env
+.env.local
+
+# Data artifacts (large, regenerable)
+data/uploads/*
+data/frames/*
+data/cache/*
+!data/uploads/.gitkeep
+!data/frames/.gitkeep
+!data/cache/.gitkeep
+
+# Node / frontend
+node_modules/
+dist/
+build/
+.next/
+.cache/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Coverage / test
+.coverage
+htmlcov/
+
+# Streamlit secrets (use .streamlit/secrets.toml.example as template)
+.streamlit/secrets.toml
+
+# Large raw data kept out of git (regenerable; see README "Dataset")
+*.avi
+*.avi.zip
+_work/
+dataset/
+frontend/dataset/
+
+# Local assistant/tooling state
+.claude/
