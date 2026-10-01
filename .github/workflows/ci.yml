@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Never call the real LLM from CI; the app falls back to its labelled template.
+      GROQ_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Lint (syntax errors and unused names)
+        run: ruff check backend tests streamlit_app.py scripts --select F,E9
+      - name: Tests
+        run: pytest -p no:cacheprovider -W ignore
