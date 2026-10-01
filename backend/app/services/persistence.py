@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
+from pydantic import NaiveDatetime
 from sqlalchemy.engine import Engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Field, Session, SQLModel, create_engine, select
@@ -38,7 +39,11 @@ from app.models._source import AnalysisMode, AnalysisStatus, StageStatus
 
 
 def utcnow() -> datetime:
-    """Naive UTC timestamp (SQLite DateTime has no timezone)."""
+    """Naive UTC timestamp (SQLite DateTime has no timezone).
+
+    Columns are annotated ``NaiveDatetime`` so newer SQLModel versions, which
+    otherwise require timezone-aware values, accept them.
+    """
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
@@ -76,7 +81,7 @@ class VideoRecord(SQLModel, table=True):
     fps: float = 50.0
     frame_count: int = 0
     codec: str = "unknown"
-    created_at: datetime = Field(default_factory=utcnow)
+    created_at: NaiveDatetime = Field(default_factory=utcnow)
 
 
 class AnalysisRecord(SQLModel, table=True):
@@ -95,8 +100,8 @@ class AnalysisRecord(SQLModel, table=True):
     detection_threshold: float = 0.5
     tracking_distance_px: float = 60.0
     min_track_length: int = 3
-    created_at: datetime = Field(default_factory=utcnow)
-    finished_at: datetime | None = None
+    created_at: NaiveDatetime = Field(default_factory=utcnow)
+    finished_at: NaiveDatetime | None = None
     error_message: str | None = None
     # JSON blobs filled by later phases; Phase 2 leaves them null.
     frames_json: str | None = None
@@ -119,8 +124,8 @@ class PipelineStageRecord(SQLModel, table=True):
     status: str = Field(default=StageStatus.QUEUED.value)
     progress: float = 0.0
     message: str | None = None
-    started_at: datetime | None = None
-    finished_at: datetime | None = None
+    started_at: NaiveDatetime | None = None
+    finished_at: NaiveDatetime | None = None
 
 
 class ReportRecord(SQLModel, table=True):
@@ -131,7 +136,7 @@ class ReportRecord(SQLModel, table=True):
     id: str = Field(primary_key=True)
     analysis_id: str = Field(foreign_key="analyses.id", index=True, unique=True)
     sections_json: str = Field(default="[]")
-    generated_at: datetime = Field(default_factory=utcnow)
+    generated_at: NaiveDatetime = Field(default_factory=utcnow)
     llm_interpretation: str | None = None
     llm_error: str | None = None
     report_json: str | None = None
