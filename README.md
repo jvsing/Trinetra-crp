@@ -98,8 +98,24 @@ pytest --cov=backend/app/services
 | `backend/app/api/` | FastAPI routers (`/api/videos`, `/api/analysis`, `/api/reports`) backed by the same pipeline |
 | `samples/` | Bundled VISEM-Tracking clip + ground truth |
 | `scripts/` | Sample preparation, detector tuning, frame extraction |
+| `scripts/report/` | Tooling that regenerates the minor-project report from real pipeline runs |
+| `docs/` | Minor-project report (`.docx` + `.pdf`), its figures and data in `docs/report_assets/` |
 | `frontend/` | Legacy static demo with **simulated** detections (superseded; kept for reference) |
 | `claude/` | Original specification and implementation plan |
+
+## Project report
+
+`docs/Semen_Analysis_Minor_Project_Report.docx` (and its PDF export) is the minor-project report. Every number,
+chart and screenshot in it comes from running this code on the bundled sample. To regenerate it:
+
+```bash
+python scripts/report/run_results.py       # pipeline run + detector evaluation  -> _work/report/
+python scripts/report/make_figures.py      # charts, detector steps, pipeline figures -> docs/report_assets/
+python scripts/report/make_diagrams.py     # full-page architecture + swimlane data-flow diagrams
+python scripts/report/capture_ui.py        # optional: UI screenshots (app running on :8599, needs Chrome)
+python scripts/report/build_report.py      # writes the .docx
+python scripts/report/finalize_docx.py     # Windows + Word: fills the table of contents, exports the PDF
+```
 
 ## Limitations
 
