@@ -1,0 +1,5727 @@
+{
+ "analysis_id": "f272f028-36d2-4b86-8fc8-ccf1e1fc1123",
+ "created_at": "2026-10-19T08:13:32.525003+00:00",
+ "config": {
+  "sampling_fps": 10.0,
+  "max_frames": 300,
+  "start_s": 0.0,
+  "detector": "classical_cv",
+  "detector_params": {
+   "tophat_kernel": 11,
+   "threshold": 75,
+   "min_area": 4,
+   "max_area": 220,
+   "box_pad": 7,
+   "open_kernel": 2
+  },
+  "tracking_max_distance": 25.0,
+  "tracking_max_missed": 2,
+  "motility": {
+   "min_track_length": 5,
+   "immotile_max_vsl": 4.0,
+   "immotile_max_vcl": 12.0,
+   "progressive_min_vsl": 20.0,
+   "progressive_min_straightness": 0.5
+  },
+  "morphology": {
+   "small_max_area": 10.0,
+   "large_min_area": 120.0,
+   "low_solidity": 0.75,
+   "elongated_min_ar": 2.2,
+   "rounded_max_ar": 1.4,
+   "rounded_min_circularity": 0.7,
+   "irregular_max_circularity": 0.5
+  },
+  "enable_morphology": true,
+  "enable_llm": true
+ },
+ "status": "warning",
+ "video": {
+  "filename": "visem_tracking_11_first30s.mp4",
+  "size_bytes": 3637234,
+  "width": 640,
+  "height": 480,
+  "fps": 49.795,
+  "fps_assumed": false,
+  "frame_count": 1494,
+  "duration_s": 30.003,
+  "codec": "h264"
+ },
+ "stages": [
+  {
+   "name": "ingestion",
+   "title": "Video ingestion & validation",
+   "status": "completed",
+   "message": "640\u00d7480, 49.795 fps, 30.0 s, codec h264",
+   "started_at": 1792397612.5250032,
+   "duration_s": 0.727
+  },
+  {
+   "name": "frame_extraction",
+   "title": "Frame extraction",
+   "status": "completed",
+   "message": "300 frames at 10 fps covering 29.9 s",
+   "started_at": 1792397613.2516081,
+   "duration_s": 0.471
+  },
+  {
+   "name": "preprocessing",
+   "title": "Preprocessing",
+   "status": "completed",
+   "message": "grayscale \u2192 Gaussian blur \u2192 white top-hat \u2192 threshold \u2192 opening",
+   "started_at": 1792397613.7229676,
+   "duration_s": 0.015
+  },
+  {
+   "name": "detection",
+   "title": "Sperm detection",
+   "status": "completed",
+   "message": "13303 detections (~44.34/frame)",
+   "started_at": 1792397613.738312,
+   "duration_s": 1.217
+  },
+  {
+   "name": "tracking",
+   "title": "Object tracking",
+   "status": "completed",
+   "message": "274 tracks, 161 with \u2265 5 frames",
+   "started_at": 1792397614.9551227,
+   "duration_s": 0.3
+  },
+  {
+   "name": "motility",
+   "title": "Motility analysis",
+   "status": "completed",
+   "message": "28.57% motile (20.5% progressive)",
+   "started_at": 1792397615.254624,
+   "duration_s": 0.0
+  },
+  {
+   "name": "morphology",
+   "title": "Morphology analysis",
+   "status": "completed",
+   "message": "161 heads characterised",
+   "started_at": 1792397615.254624,
+   "duration_s": 0.018
+  },
+  {
+   "name": "statistical_aggregation",
+   "title": "Statistical aggregation & evaluation",
+   "status": "completed",
+   "message": "count statistics computed; GT F1=0.730 on 282 frames",
+   "started_at": 1792397615.2728448,
+   "duration_s": 0.742
+  },
+  {
+   "name": "visualization",
+   "title": "Visualization",
+   "status": "completed",
+   "message": "8 figures rendered",
+   "started_at": 1792397616.0145772,
+   "duration_s": 1.347
+  },
+  {
+   "name": "report_generation",
+   "title": "Report generation",
+   "status": "completed",
+   "message": "14-section report; JSON, CSV and PDF exports ready",
+   "started_at": 1792397617.3615425,
+   "duration_s": 0.773
+  },
+  {
+   "name": "llm_interpretation",
+   "title": "LLM interpretation",
+   "status": "warning",
+   "message": "Template fallback used \u2014 GROQ_API_KEY not configured",
+   "started_at": 1792397617.3615425,
+   "duration_s": 0.0
+  }
+ ],
+ "preprocessing": {
+  "detector_ops": [
+   "grayscale",
+   "gaussian_blur(3)",
+   "white_tophat(ellipse 11px)",
+   "threshold(75)",
+   "morph_open(2px)"
+  ],
+  "preview_ops": [
+   "grayscale",
+   "clahe"
+  ]
+ },
+ "detection": {
+  "detector": "classical_cv",
+  "source_type": "real",
+  "method": "Classical CV: white top-hat + threshold + connected components (heuristic, untrained)",
+  "params": {
+   "tophat_kernel": 11,
+   "threshold": 75,
+   "min_area": 4,
+   "max_area": 220,
+   "box_pad": 7,
+   "open_kernel": 2
+  },
+  "total": 13303,
+  "mean_per_frame": 44.34,
+  "min_per_frame": 35,
+  "max_per_frame": 55,
+  "score_mean": 0.2888
+ },
+ "tracking": {
+  "total_tracks": 274,
+  "valid_tracks": 161,
+  "min_track_length": 5,
+  "max_distance_px": 25.0,
+  "mean_track_length": 81.22
+ },
+ "motility": {
+  "total": 161,
+  "progressive": 33,
+  "non_progressive": 13,
+  "immotile": 115,
+  "motile": 46,
+  "motile_percent": 28.57,
+  "progressive_percent": 20.5,
+  "non_progressive_percent": 8.07,
+  "immotile_percent": 71.43,
+  "mean_vcl_px_s": 14.568,
+  "mean_vsl_px_s": 10.517,
+  "mean_straightness": 0.5635,
+  "config": {
+   "min_track_length": 5,
+   "immotile_max_vsl": 4.0,
+   "immotile_max_vcl": 12.0,
+   "progressive_min_vsl": 20.0,
+   "progressive_min_straightness": 0.5
+  }
+ },
+ "tracks": [
+  {
+   "id": 1,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 8.797,
+   "displacement": 1.734,
+   "straightness": 0.1971,
+   "vcl": 0.294,
+   "vsl": 0.058,
+   "max_speed": 2.113
+  },
+  {
+   "id": 2,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 19.014,
+   "displacement": 1.014,
+   "straightness": 0.0533,
+   "vcl": 0.636,
+   "vsl": 0.034,
+   "max_speed": 3.519
+  },
+  {
+   "id": 3,
+   "start_frame": 0,
+   "end_frame": 15,
+   "length": 16,
+   "motility_class": "immotile",
+   "track_length": 16,
+   "duration_s": 1.5062,
+   "path_length": 1.168,
+   "displacement": 1.076,
+   "straightness": 0.9212,
+   "vcl": 0.775,
+   "vsl": 0.714,
+   "max_speed": 2.621
+  },
+  {
+   "id": 5,
+   "start_frame": 0,
+   "end_frame": 289,
+   "length": 290,
+   "motility_class": "immotile",
+   "track_length": 290,
+   "duration_s": 28.8985,
+   "path_length": 43.592,
+   "displacement": 17.212,
+   "straightness": 0.3948,
+   "vcl": 1.508,
+   "vsl": 0.596,
+   "max_speed": 28.276
+  },
+  {
+   "id": 6,
+   "start_frame": 0,
+   "end_frame": 6,
+   "length": 7,
+   "motility_class": "progressive",
+   "track_length": 7,
+   "duration_s": 0.6025,
+   "path_length": 34.331,
+   "displacement": 29.545,
+   "straightness": 0.8606,
+   "vcl": 56.984,
+   "vsl": 49.04,
+   "max_speed": 77.666
+  },
+  {
+   "id": 7,
+   "start_frame": 0,
+   "end_frame": 40,
+   "length": 33,
+   "motility_class": "immotile",
+   "track_length": 33,
+   "duration_s": 3.9964,
+   "path_length": 27.636,
+   "displacement": 3.676,
+   "straightness": 0.133,
+   "vcl": 6.915,
+   "vsl": 0.92,
+   "max_speed": 76.501
+  },
+  {
+   "id": 8,
+   "start_frame": 0,
+   "end_frame": 272,
+   "length": 272,
+   "motility_class": "immotile",
+   "track_length": 272,
+   "duration_s": 27.1915,
+   "path_length": 27.754,
+   "displacement": 13.441,
+   "straightness": 0.4843,
+   "vcl": 1.021,
+   "vsl": 0.494,
+   "max_speed": 8.46
+  },
+  {
+   "id": 9,
+   "start_frame": 0,
+   "end_frame": 129,
+   "length": 130,
+   "motility_class": "non_progressive",
+   "track_length": 130,
+   "duration_s": 12.8929,
+   "path_length": 74.705,
+   "displacement": 67.701,
+   "straightness": 0.9062,
+   "vcl": 5.794,
+   "vsl": 5.251,
+   "max_speed": 16.519
+  },
+  {
+   "id": 10,
+   "start_frame": 0,
+   "end_frame": 226,
+   "length": 227,
+   "motility_class": "immotile",
+   "track_length": 227,
+   "duration_s": 22.5926,
+   "path_length": 14.611,
+   "displacement": 3.031,
+   "straightness": 0.2075,
+   "vcl": 0.647,
+   "vsl": 0.134,
+   "max_speed": 5.881
+  },
+  {
+   "id": 11,
+   "start_frame": 0,
+   "end_frame": 26,
+   "length": 26,
+   "motility_class": "progressive",
+   "track_length": 26,
+   "duration_s": 2.5906,
+   "path_length": 105.711,
+   "displacement": 55.639,
+   "straightness": 0.5263,
+   "vcl": 40.805,
+   "vsl": 21.477,
+   "max_speed": 82.38
+  },
+  {
+   "id": 12,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 24.138,
+   "displacement": 5.977,
+   "straightness": 0.2476,
+   "vcl": 0.807,
+   "vsl": 0.2,
+   "max_speed": 15.187
+  },
+  {
+   "id": 13,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 14.118,
+   "displacement": 2.159,
+   "straightness": 0.1529,
+   "vcl": 0.472,
+   "vsl": 0.072,
+   "max_speed": 3.743
+  },
+  {
+   "id": 14,
+   "start_frame": 0,
+   "end_frame": 36,
+   "length": 37,
+   "motility_class": "progressive",
+   "track_length": 37,
+   "duration_s": 3.5947,
+   "path_length": 216.085,
+   "displacement": 147.953,
+   "straightness": 0.6847,
+   "vcl": 60.111,
+   "vsl": 41.158,
+   "max_speed": 97.341
+  },
+  {
+   "id": 15,
+   "start_frame": 0,
+   "end_frame": 44,
+   "length": 42,
+   "motility_class": "immotile",
+   "track_length": 42,
+   "duration_s": 4.398,
+   "path_length": 20.027,
+   "displacement": 10.077,
+   "straightness": 0.5032,
+   "vcl": 4.554,
+   "vsl": 2.291,
+   "max_speed": 14.337
+  },
+  {
+   "id": 16,
+   "start_frame": 0,
+   "end_frame": 171,
+   "length": 170,
+   "motility_class": "immotile",
+   "track_length": 170,
+   "duration_s": 17.0901,
+   "path_length": 19.571,
+   "displacement": 8.028,
+   "straightness": 0.4102,
+   "vcl": 1.145,
+   "vsl": 0.47,
+   "max_speed": 7.516
+  },
+  {
+   "id": 17,
+   "start_frame": 0,
+   "end_frame": 209,
+   "length": 210,
+   "motility_class": "immotile",
+   "track_length": 210,
+   "duration_s": 20.9057,
+   "path_length": 55.254,
+   "displacement": 46.013,
+   "straightness": 0.8328,
+   "vcl": 2.643,
+   "vsl": 2.201,
+   "max_speed": 12.84
+  },
+  {
+   "id": 18,
+   "start_frame": 0,
+   "end_frame": 238,
+   "length": 235,
+   "motility_class": "immotile",
+   "track_length": 235,
+   "duration_s": 23.7976,
+   "path_length": 55.394,
+   "displacement": 27.353,
+   "straightness": 0.4938,
+   "vcl": 2.328,
+   "vsl": 1.149,
+   "max_speed": 7.224
+  },
+  {
+   "id": 19,
+   "start_frame": 0,
+   "end_frame": 61,
+   "length": 62,
+   "motility_class": "progressive",
+   "track_length": 62,
+   "duration_s": 6.105,
+   "path_length": 635.808,
+   "displacement": 576.174,
+   "straightness": 0.9062,
+   "vcl": 104.145,
+   "vsl": 94.377,
+   "max_speed": 160.549
+  },
+  {
+   "id": 20,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 27.364,
+   "displacement": 6.098,
+   "straightness": 0.2229,
+   "vcl": 0.915,
+   "vsl": 0.204,
+   "max_speed": 16.964
+  },
+  {
+   "id": 21,
+   "start_frame": 0,
+   "end_frame": 32,
+   "length": 32,
+   "motility_class": "progressive",
+   "track_length": 32,
+   "duration_s": 3.1931,
+   "path_length": 190.887,
+   "displacement": 134.11,
+   "straightness": 0.7026,
+   "vcl": 59.781,
+   "vsl": 42.0,
+   "max_speed": 93.394
+  },
+  {
+   "id": 22,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 297,
+   "motility_class": "immotile",
+   "track_length": 297,
+   "duration_s": 29.9026,
+   "path_length": 58.836,
+   "displacement": 8.171,
+   "straightness": 0.1389,
+   "vcl": 1.968,
+   "vsl": 0.273,
+   "max_speed": 19.851
+  },
+  {
+   "id": 24,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 122.204,
+   "displacement": 94.298,
+   "straightness": 0.7716,
+   "vcl": 4.087,
+   "vsl": 3.154,
+   "max_speed": 18.097
+  },
+  {
+   "id": 25,
+   "start_frame": 0,
+   "end_frame": 259,
+   "length": 258,
+   "motility_class": "immotile",
+   "track_length": 258,
+   "duration_s": 25.9062,
+   "path_length": 67.831,
+   "displacement": 6.089,
+   "straightness": 0.0898,
+   "vcl": 2.618,
+   "vsl": 0.235,
+   "max_speed": 31.052
+  },
+  {
+   "id": 26,
+   "start_frame": 0,
+   "end_frame": 52,
+   "length": 53,
+   "motility_class": "immotile",
+   "track_length": 53,
+   "duration_s": 5.2013,
+   "path_length": 9.593,
+   "displacement": 7.152,
+   "straightness": 0.7455,
+   "vcl": 1.844,
+   "vsl": 1.375,
+   "max_speed": 8.29
+  },
+  {
+   "id": 27,
+   "start_frame": 0,
+   "end_frame": 233,
+   "length": 234,
+   "motility_class": "immotile",
+   "track_length": 234,
+   "duration_s": 23.2955,
+   "path_length": 23.166,
+   "displacement": 5.954,
+   "straightness": 0.257,
+   "vcl": 0.994,
+   "vsl": 0.256,
+   "max_speed": 18.236
+  },
+  {
+   "id": 28,
+   "start_frame": 0,
+   "end_frame": 156,
+   "length": 157,
+   "motility_class": "immotile",
+   "track_length": 157,
+   "duration_s": 15.604,
+   "path_length": 29.163,
+   "displacement": 25.202,
+   "straightness": 0.8642,
+   "vcl": 1.869,
+   "vsl": 1.615,
+   "max_speed": 7.335
+  },
+  {
+   "id": 29,
+   "start_frame": 0,
+   "end_frame": 295,
+   "length": 296,
+   "motility_class": "immotile",
+   "track_length": 296,
+   "duration_s": 29.501,
+   "path_length": 100.155,
+   "displacement": 82.104,
+   "straightness": 0.8198,
+   "vcl": 3.395,
+   "vsl": 2.783,
+   "max_speed": 12.911
+  },
+  {
+   "id": 30,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 16.212,
+   "displacement": 2.979,
+   "straightness": 0.1838,
+   "vcl": 0.542,
+   "vsl": 0.1,
+   "max_speed": 3.656
+  },
+  {
+   "id": 31,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 7.411,
+   "displacement": 1.309,
+   "straightness": 0.1766,
+   "vcl": 0.248,
+   "vsl": 0.044,
+   "max_speed": 3.323
+  },
+  {
+   "id": 32,
+   "start_frame": 0,
+   "end_frame": 297,
+   "length": 298,
+   "motility_class": "immotile",
+   "track_length": 298,
+   "duration_s": 29.7018,
+   "path_length": 58.452,
+   "displacement": 32.736,
+   "straightness": 0.5601,
+   "vcl": 1.968,
+   "vsl": 1.102,
+   "max_speed": 9.978
+  },
+  {
+   "id": 33,
+   "start_frame": 0,
+   "end_frame": 63,
+   "length": 63,
+   "motility_class": "progressive",
+   "track_length": 63,
+   "duration_s": 6.3059,
+   "path_length": 358.768,
+   "displacement": 277.004,
+   "straightness": 0.7721,
+   "vcl": 56.894,
+   "vsl": 43.928,
+   "max_speed": 91.853
+  },
+  {
+   "id": 34,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 300,
+   "motility_class": "immotile",
+   "track_length": 300,
+   "duration_s": 29.9026,
+   "path_length": 26.148,
+   "displacement": 2.061,
+   "straightness": 0.0788,
+   "vcl": 0.874,
+   "vsl": 0.069,
+   "max_speed": 4.725
+  },
+  {
+   "id": 35,
+   "start_frame": 0,
+   "end_frame": 223,
+   "length": 214,
+   "motility_class": "immotile",
+   "track_length": 214,
+   "duration_s": 22.2914,
+   "path_length": 12.367,
+   "displacement": 0.559,
+   "straightness": 0.0452,
+   "vcl": 0.555,
+   "vsl": 0.025,
+   "max_speed": 2.467
+  },
+  {
+   "id": 36,
+   "start_frame": 0,
+   "end_frame": 64,
+   "length": 63,
+   "motility_class": "immotile",
+   "track_length": 63,
+   "duration_s": 6.4063,
+   "path_length": 30.075,
+   "displacement": 2.803,
+   "straightness": 0.0932,
+   "vcl": 4.695,
+   "vsl": 0.437,
+   "max_speed": 40.754
+  },
+  {
+   "id": 37,
+   "start_frame": 0,
+   "end_frame": 16,
+   "length": 17,
+   "motility_class": "progressive",
+   "track_length": 17,
+   "duration_s": 1.6066,
+   "path_length": 54.688,
+   "displacement": 33.559,
+   "straightness": 0.6137,
+   "vcl": 34.04,
+   "vsl": 20.889,
+   "max_speed": 55.084
+  },
+  {
+   "id": 38,
+   "start_frame": 0,
+   "end_frame": 76,
+   "length": 77,
+   "motility_class": "immotile",
+   "track_length": 77,
+   "duration_s": 7.5911,
+   "path_length": 18.387,
+   "displacement": 2.009,
+   "straightness": 0.1093,
+   "vcl": 2.422,
+   "vsl": 0.265,
+   "max_speed": 15.147
+  },
+  {
+   "id": 39,
+   "start_frame": 0,
+   "end_frame": 67,
+   "length": 67,
+   "motility_class": "progressive",
+   "track_length": 67,
+   "duration_s": 6.7075,
+   "path_length": 312.034,
+   "displacement": 194.167,
+   "straightness": 0.6223,
+   "vcl": 46.52,
+   "vsl": 28.948,
+   "max_speed": 120.011
+  },
+  {
+   "id": 40,
+   "start_frame": 0,
+   "end_frame": 11,
+   "length": 12,
+   "motility_class": "immotile",
+   "track_length": 12,
+   "duration_s": 1.1045,
+   "path_length": 0.775,
+   "displacement": 0.082,
+   "straightness": 0.1054,
+   "vcl": 0.702,
+   "vsl": 0.074,
+   "max_speed": 1.626
+  },
+  {
+   "id": 41,
+   "start_frame": 0,
+   "end_frame": 8,
+   "length": 7,
+   "motility_class": "progressive",
+   "track_length": 7,
+   "duration_s": 0.8033,
+   "path_length": 47.757,
+   "displacement": 43.42,
+   "straightness": 0.9092,
+   "vcl": 59.451,
+   "vsl": 54.052,
+   "max_speed": 107.539
+  },
+  {
+   "id": 42,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 299,
+   "motility_class": "immotile",
+   "track_length": 299,
+   "duration_s": 29.9026,
+   "path_length": 82.212,
+   "displacement": 60.431,
+   "straightness": 0.7351,
+   "vcl": 2.749,
+   "vsl": 2.021,
+   "max_speed": 17.182
+  },
+  {
+   "id": 43,
+   "start_frame": 0,
+   "end_frame": 191,
+   "length": 188,
+   "motility_class": "immotile",
+   "track_length": 188,
+   "duration_s": 19.0983,
+   "path_length": 23.31,
+   "displacement": 1.182,
+   "straightness": 0.0507,
+   "vcl": 1.221,
+   "vsl": 0.062,
+   "max_speed": 12.466
+  },
+  {
+   "id": 44,
+   "start_frame": 0,
+   "end_frame": 78,
+   "length": 79,
+   "motility_class": "immotile",
+   "track_length": 79,
+   "duration_s": 7.7919,
+   "path_length": 9.42,
+   "displacement": 0.721,
+   "straightness": 0.0766,
+   "vcl": 1.209,
+   "vsl": 0.093,
+   "max_speed": 5.871
+  },
+  {
+   "id": 45,
+   "start_frame": 0,
+   "end_frame": 102,
+   "length": 99,
+   "motility_class": "non_progressive",
+   "track_length": 99,
+   "duration_s": 10.2018,
+   "path_length": 447.377,
+   "displacement": 161.199,
+   "straightness": 0.3603,
+   "vcl": 43.853,
+   "vsl": 15.801,
+   "max_speed": 98.105
+  },
+  {
+   "id": 46,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 297,
+   "motility_class": "immotile",
+   "track_length": 297,
+   "duration_s": 29.9026,
+   "path_length": 336.506,
+   "displacement": 85.997,
+   "straightness": 0.2556,
+   "vcl": 11.253,
+   "vsl": 2.876,
+   "max_speed": 33.498
+  },
+  {
+   "id": 47,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 299,
+   "motility_class": "immotile",
+   "track_length": 299,
+   "duration_s": 29.9026,
+   "path_length": 115.156,
+   "displacement": 87.18,
+   "straightness": 0.7571,
+   "vcl": 3.851,
+   "vsl": 2.915,
+   "max_speed": 17.584
+  },
+  {
+   "id": 48,
+   "start_frame": 0,
+   "end_frame": 299,
+   "length": 297,
+   "motility_class": "immotile",
+   "track_length": 297,
+   "duration_s": 29.9026,
+   "path_length": 76.655,
+   "displacement": 52.608,
+   "straightness": 0.6863,
+   "vcl": 2.563,
+   "vsl": 1.759,
+   "max_speed": 18.948
+  },
+  {
+   "id": 49,
+   "start_frame": 1,
+   "end_frame": 10,
+   "length": 8,
+   "motility_class": "non_progressive",
+   "track_length": 8,
+   "duration_s": 0.9037,
+   "path_length": 19.606,
+   "displacement": 17.816,
+   "straightness": 0.9087,
+   "vcl": 21.695,
+   "vsl": 19.714,
+   "max_speed": 60.983
+  },
+  {
+   "id": 50,
+   "start_frame": 1,
+   "end_frame": 228,
+   "length": 221,
+   "motility_class": "immotile",
+   "track_length": 221,
+   "duration_s": 22.693,
+   "path_length": 28.998,
+   "displacement": 5.676,
+   "straightness": 0.1958,
+   "vcl": 1.278,
+   "vsl": 0.25,
+   "max_speed": 28.461
+  },
+  {
+   "id": 51,
+   "start_frame": 1,
+   "end_frame": 47,
+   "length": 43,
+   "motility_class": "progressive",
+   "track_length": 43,
+   "duration_s": 4.5989,
+   "path_length": 160.372,
+   "displacement": 145.018,
+   "straightness": 0.9043,
+   "vcl": 34.872,
+   "vsl": 31.533,
+   "max_speed": 93.429
+  },
+  {
+   "id": 52,
+   "start_frame": 1,
+   "end_frame": 10,
+   "length": 10,
+   "motility_class": "progressive",
+   "track_length": 10,
+   "duration_s": 0.9037,
+   "path_length": 65.479,
+   "displacement": 57.75,
+   "straightness": 0.882,
+   "vcl": 72.456,
+   "vsl": 63.904,
+   "max_speed": 114.429
+  },
+  {
+   "id": 53,
+   "start_frame": 1,
+   "end_frame": 16,
+   "length": 16,
+   "motility_class": "progressive",
+   "track_length": 16,
+   "duration_s": 1.5062,
+   "path_length": 116.258,
+   "displacement": 98.642,
+   "straightness": 0.8485,
+   "vcl": 77.188,
+   "vsl": 65.492,
+   "max_speed": 108.095
+  },
+  {
+   "id": 54,
+   "start_frame": 1,
+   "end_frame": 63,
+   "length": 63,
+   "motility_class": "non_progressive",
+   "track_length": 63,
+   "duration_s": 6.2054,
+   "path_length": 31.356,
+   "displacement": 25.693,
+   "straightness": 0.8194,
+   "vcl": 5.053,
+   "vsl": 4.14,
+   "max_speed": 10.876
+  },
+  {
+   "id": 55,
+   "start_frame": 1,
+   "end_frame": 153,
+   "length": 150,
+   "motility_class": "immotile",
+   "track_length": 150,
+   "duration_s": 15.2023,
+   "path_length": 11.665,
+   "displacement": 1.327,
+   "straightness": 0.1138,
+   "vcl": 0.767,
+   "vsl": 0.087,
+   "max_speed": 2.834
+  },
+  {
+   "id": 58,
+   "start_frame": 8,
+   "end_frame": 18,
+   "length": 9,
+   "motility_class": "immotile",
+   "track_length": 9,
+   "duration_s": 1.0041,
+   "path_length": 0.148,
+   "displacement": 0.0,
+   "straightness": 0.0,
+   "vcl": 0.147,
+   "vsl": 0.0,
+   "max_speed": 0.737
+  },
+  {
+   "id": 60,
+   "start_frame": 9,
+   "end_frame": 20,
+   "length": 10,
+   "motility_class": "immotile",
+   "track_length": 10,
+   "duration_s": 1.1045,
+   "path_length": 2.001,
+   "displacement": 1.102,
+   "straightness": 0.5505,
+   "vcl": 1.812,
+   "vsl": 0.997,
+   "max_speed": 4.124
+  },
+  {
+   "id": 62,
+   "start_frame": 10,
+   "end_frame": 19,
+   "length": 10,
+   "motility_class": "progressive",
+   "track_length": 10,
+   "duration_s": 0.9037,
+   "path_length": 66.591,
+   "displacement": 55.707,
+   "straightness": 0.8366,
+   "vcl": 73.687,
+   "vsl": 61.643,
+   "max_speed": 113.194
+  },
+  {
+   "id": 63,
+   "start_frame": 14,
+   "end_frame": 24,
+   "length": 8,
+   "motility_class": "immotile",
+   "track_length": 8,
+   "duration_s": 1.0041,
+   "path_length": 0.506,
+   "displacement": 0.489,
+   "straightness": 0.9663,
+   "vcl": 0.504,
+   "vsl": 0.487,
+   "max_speed": 1.623
+  },
+  {
+   "id": 66,
+   "start_frame": 18,
+   "end_frame": 28,
+   "length": 10,
+   "motility_class": "progressive",
+   "track_length": 10,
+   "duration_s": 0.984,
+   "path_length": 67.874,
+   "displacement": 46.722,
+   "straightness": 0.6884,
+   "vcl": 68.975,
+   "vsl": 47.48,
+   "max_speed": 115.388
+  },
+  {
+   "id": 67,
+   "start_frame": 19,
+   "end_frame": 190,
+   "length": 167,
+   "motility_class": "immotile",
+   "track_length": 167,
+   "duration_s": 17.0901,
+   "path_length": 22.553,
+   "displacement": 15.713,
+   "straightness": 0.6967,
+   "vcl": 1.32,
+   "vsl": 0.919,
+   "max_speed": 4.352
+  },
+  {
+   "id": 70,
+   "start_frame": 20,
+   "end_frame": 147,
+   "length": 126,
+   "motility_class": "progressive",
+   "track_length": 126,
+   "duration_s": 12.692,
+   "path_length": 557.269,
+   "displacement": 377.806,
+   "straightness": 0.678,
+   "vcl": 43.907,
+   "vsl": 29.767,
+   "max_speed": 90.655
+  },
+  {
+   "id": 71,
+   "start_frame": 20,
+   "end_frame": 59,
+   "length": 39,
+   "motility_class": "progressive",
+   "track_length": 39,
+   "duration_s": 3.896,
+   "path_length": 165.743,
+   "displacement": 95.128,
+   "straightness": 0.5739,
+   "vcl": 42.542,
+   "vsl": 24.417,
+   "max_speed": 77.387
+  },
+  {
+   "id": 73,
+   "start_frame": 24,
+   "end_frame": 121,
+   "length": 89,
+   "motility_class": "immotile",
+   "track_length": 89,
+   "duration_s": 9.6998,
+   "path_length": 27.949,
+   "displacement": 18.576,
+   "straightness": 0.6646,
+   "vcl": 2.881,
+   "vsl": 1.915,
+   "max_speed": 19.207
+  },
+  {
+   "id": 75,
+   "start_frame": 30,
+   "end_frame": 38,
+   "length": 6,
+   "motility_class": "progressive",
+   "track_length": 6,
+   "duration_s": 0.8033,
+   "path_length": 44.881,
+   "displacement": 42.058,
+   "straightness": 0.9371,
+   "vcl": 55.871,
+   "vsl": 52.357,
+   "max_speed": 122.006
+  },
+  {
+   "id": 82,
+   "start_frame": 34,
+   "end_frame": 113,
+   "length": 78,
+   "motility_class": "progressive",
+   "track_length": 78,
+   "duration_s": 7.9124,
+   "path_length": 442.217,
+   "displacement": 303.178,
+   "straightness": 0.6856,
+   "vcl": 55.889,
+   "vsl": 38.317,
+   "max_speed": 97.566
+  },
+  {
+   "id": 86,
+   "start_frame": 41,
+   "end_frame": 51,
+   "length": 5,
+   "motility_class": "immotile",
+   "track_length": 5,
+   "duration_s": 1.0041,
+   "path_length": 1.547,
+   "displacement": 1.414,
+   "straightness": 0.9142,
+   "vcl": 1.541,
+   "vsl": 1.408,
+   "max_speed": 1.669
+  },
+  {
+   "id": 87,
+   "start_frame": 42,
+   "end_frame": 61,
+   "length": 20,
+   "motility_class": "immotile",
+   "track_length": 20,
+   "duration_s": 1.9078,
+   "path_length": 4.018,
+   "displacement": 3.623,
+   "straightness": 0.9016,
+   "vcl": 2.106,
+   "vsl": 1.899,
+   "max_speed": 4.932
+  },
+  {
+   "id": 88,
+   "start_frame": 46,
+   "end_frame": 53,
+   "length": 8,
+   "motility_class": "progressive",
+   "track_length": 8,
+   "duration_s": 0.7029,
+   "path_length": 29.329,
+   "displacement": 20.845,
+   "straightness": 0.7107,
+   "vcl": 41.727,
+   "vsl": 29.657,
+   "max_speed": 71.857
+  },
+  {
+   "id": 89,
+   "start_frame": 47,
+   "end_frame": 64,
+   "length": 18,
+   "motility_class": "progressive",
+   "track_length": 18,
+   "duration_s": 1.707,
+   "path_length": 119.5,
+   "displacement": 107.131,
+   "straightness": 0.8965,
+   "vcl": 70.006,
+   "vsl": 62.76,
+   "max_speed": 117.317
+  },
+  {
+   "id": 90,
+   "start_frame": 47,
+   "end_frame": 193,
+   "length": 144,
+   "motility_class": "immotile",
+   "track_length": 144,
+   "duration_s": 14.5999,
+   "path_length": 5.033,
+   "displacement": 0.107,
+   "straightness": 0.0212,
+   "vcl": 0.345,
+   "vsl": 0.007,
+   "max_speed": 2.659
+  },
+  {
+   "id": 91,
+   "start_frame": 47,
+   "end_frame": 93,
+   "length": 42,
+   "motility_class": "progressive",
+   "track_length": 42,
+   "duration_s": 4.5989,
+   "path_length": 163.247,
+   "displacement": 127.585,
+   "straightness": 0.7815,
+   "vcl": 35.497,
+   "vsl": 27.743,
+   "max_speed": 86.821
+  },
+  {
+   "id": 92,
+   "start_frame": 49,
+   "end_frame": 299,
+   "length": 248,
+   "motility_class": "immotile",
+   "track_length": 248,
+   "duration_s": 25.0025,
+   "path_length": 5.472,
+   "displacement": 1.877,
+   "straightness": 0.3431,
+   "vcl": 0.219,
+   "vsl": 0.075,
+   "max_speed": 1.982
+  },
+  {
+   "id": 95,
+   "start_frame": 56,
+   "end_frame": 186,
+   "length": 128,
+   "motility_class": "immotile",
+   "track_length": 128,
+   "duration_s": 12.9933,
+   "path_length": 59.017,
+   "displacement": 34.51,
+   "straightness": 0.5847,
+   "vcl": 4.542,
+   "vsl": 2.656,
+   "max_speed": 80.667
+  },
+  {
+   "id": 96,
+   "start_frame": 57,
+   "end_frame": 65,
+   "length": 8,
+   "motility_class": "immotile",
+   "track_length": 8,
+   "duration_s": 0.8033,
+   "path_length": 1.963,
+   "displacement": 1.026,
+   "straightness": 0.5227,
+   "vcl": 2.444,
+   "vsl": 1.277,
+   "max_speed": 7.154
+  },
+  {
+   "id": 98,
+   "start_frame": 58,
+   "end_frame": 77,
+   "length": 20,
+   "motility_class": "immotile",
+   "track_length": 20,
+   "duration_s": 1.8877,
+   "path_length": 0.707,
+   "displacement": 0.129,
+   "straightness": 0.1819,
+   "vcl": 0.374,
+   "vsl": 0.068,
+   "max_speed": 1.09
+  },
+  {
+   "id": 99,
+   "start_frame": 58,
+   "end_frame": 67,
+   "length": 10,
+   "motility_class": "immotile",
+   "track_length": 10,
+   "duration_s": 0.9037,
+   "path_length": 1.792,
+   "displacement": 1.223,
+   "straightness": 0.6825,
+   "vcl": 1.983,
+   "vsl": 1.353,
+   "max_speed": 6.229
+  },
+  {
+   "id": 100,
+   "start_frame": 60,
+   "end_frame": 112,
+   "length": 53,
+   "motility_class": "non_progressive",
+   "track_length": 53,
+   "duration_s": 5.2013,
+   "path_length": 26.663,
+   "displacement": 25.579,
+   "straightness": 0.9594,
+   "vcl": 5.126,
+   "vsl": 4.918,
+   "max_speed": 7.195
+  },
+  {
+   "id": 101,
+   "start_frame": 61,
+   "end_frame": 80,
+   "length": 17,
+   "motility_class": "immotile",
+   "track_length": 17,
+   "duration_s": 1.8877,
+   "path_length": 3.658,
+   "displacement": 1.528,
+   "straightness": 0.4177,
+   "vcl": 1.938,
+   "vsl": 0.809,
+   "max_speed": 5.551
+  },
+  {
+   "id": 102,
+   "start_frame": 63,
+   "end_frame": 79,
+   "length": 16,
+   "motility_class": "immotile",
+   "track_length": 16,
+   "duration_s": 1.5865,
+   "path_length": 9.209,
+   "displacement": 0.0,
+   "straightness": 0.0,
+   "vcl": 5.805,
+   "vsl": 0.0,
+   "max_speed": 21.567
+  },
+  {
+   "id": 104,
+   "start_frame": 66,
+   "end_frame": 83,
+   "length": 12,
+   "motility_class": "immotile",
+   "track_length": 12,
+   "duration_s": 1.6869,
+   "path_length": 2.464,
+   "displacement": 1.892,
+   "straightness": 0.7677,
+   "vcl": 1.461,
+   "vsl": 1.122,
+   "max_speed": 3.398
+  },
+  {
+   "id": 105,
+   "start_frame": 66,
+   "end_frame": 77,
+   "length": 10,
+   "motility_class": "non_progressive",
+   "track_length": 10,
+   "duration_s": 1.0844,
+   "path_length": 13.579,
+   "displacement": 2.065,
+   "straightness": 0.152,
+   "vcl": 12.522,
+   "vsl": 1.904,
+   "max_speed": 31.613
+  },
+  {
+   "id": 106,
+   "start_frame": 67,
+   "end_frame": 145,
+   "length": 77,
+   "motility_class": "progressive",
+   "track_length": 77,
+   "duration_s": 7.7919,
+   "path_length": 288.931,
+   "displacement": 182.381,
+   "straightness": 0.6312,
+   "vcl": 37.081,
+   "vsl": 23.406,
+   "max_speed": 78.557
+  },
+  {
+   "id": 108,
+   "start_frame": 70,
+   "end_frame": 80,
+   "length": 11,
+   "motility_class": "immotile",
+   "track_length": 11,
+   "duration_s": 0.984,
+   "path_length": 2.342,
+   "displacement": 1.004,
+   "straightness": 0.4287,
+   "vcl": 2.38,
+   "vsl": 1.02,
+   "max_speed": 5.023
+  },
+  {
+   "id": 109,
+   "start_frame": 71,
+   "end_frame": 169,
+   "length": 89,
+   "motility_class": "immotile",
+   "track_length": 89,
+   "duration_s": 9.8002,
+   "path_length": 15.13,
+   "displacement": 11.246,
+   "straightness": 0.7433,
+   "vcl": 1.544,
+   "vsl": 1.148,
+   "max_speed": 14.701
+  },
+  {
+   "id": 110,
+   "start_frame": 71,
+   "end_frame": 87,
+   "length": 17,
+   "motility_class": "progressive",
+   "track_length": 17,
+   "duration_s": 1.5865,
+   "path_length": 137.17,
+   "displacement": 81.127,
+   "straightness": 0.5914,
+   "vcl": 86.46,
+   "vsl": 51.135,
+   "max_speed": 135.139
+  },
+  {
+   "id": 111,
+   "start_frame": 71,
+   "end_frame": 137,
+   "length": 64,
+   "motility_class": "progressive",
+   "track_length": 64,
+   "duration_s": 6.587,
+   "path_length": 415.758,
+   "displacement": 324.204,
+   "straightness": 0.7798,
+   "vcl": 63.118,
+   "vsl": 49.219,
+   "max_speed": 100.373
+  },
+  {
+   "id": 113,
+   "start_frame": 72,
+   "end_frame": 98,
+   "length": 27,
+   "motility_class": "immotile",
+   "track_length": 27,
+   "duration_s": 2.5906,
+   "path_length": 9.035,
+   "displacement": 6.029,
+   "straightness": 0.6673,
+   "vcl": 3.488,
+   "vsl": 2.327,
+   "max_speed": 6.502
+  },
+  {
+   "id": 120,
+   "start_frame": 81,
+   "end_frame": 104,
+   "length": 24,
+   "motility_class": "immotile",
+   "track_length": 24,
+   "duration_s": 2.3095,
+   "path_length": 10.782,
+   "displacement": 2.155,
+   "straightness": 0.1999,
+   "vcl": 4.669,
+   "vsl": 0.933,
+   "max_speed": 19.165
+  },
+  {
+   "id": 123,
+   "start_frame": 84,
+   "end_frame": 93,
+   "length": 8,
+   "motility_class": "immotile",
+   "track_length": 8,
+   "duration_s": 0.9037,
+   "path_length": 1.127,
+   "displacement": 0.0,
+   "straightness": 0.0,
+   "vcl": 1.247,
+   "vsl": 0.0,
+   "max_speed": 4.014
+  },
+  {
+   "id": 125,
+   "start_frame": 85,
+   "end_frame": 110,
+   "length": 26,
+   "motility_class": "immotile",
+   "track_length": 26,
+   "duration_s": 2.5103,
+   "path_length": 13.844,
+   "displacement": 9.024,
+   "straightness": 0.6519,
+   "vcl": 5.515,
+   "vsl": 3.595,
+   "max_speed": 20.306
+  },
+  {
+   "id": 127,
+   "start_frame": 89,
+   "end_frame": 98,
+   "length": 9,
+   "motility_class": "immotile",
+   "track_length": 9,
+   "duration_s": 0.9037,
+   "path_length": 0.45,
+   "displacement": 0.449,
+   "straightness": 0.9964,
+   "vcl": 0.498,
+   "vsl": 0.497,
+   "max_speed": 1.09
+  },
+  {
+   "id": 128,
+   "start_frame": 91,
+   "end_frame": 105,
+   "length": 15,
+   "motility_class": "immotile",
+   "track_length": 15,
+   "duration_s": 1.4058,
+   "path_length": 2.256,
+   "displacement": 1.614,
+   "straightness": 0.7153,
+   "vcl": 1.605,
+   "vsl": 1.148,
+   "max_speed": 3.674
+  },
+  {
+   "id": 129,
+   "start_frame": 93,
+   "end_frame": 103,
+   "length": 11,
+   "motility_class": "immotile",
+   "track_length": 11,
+   "duration_s": 1.0041,
+   "path_length": 2.018,
+   "displacement": 1.583,
+   "straightness": 0.7845,
+   "vcl": 2.01,
+   "vsl": 1.577,
+   "max_speed": 4.352
+  },
+  {
+   "id": 130,
+   "start_frame": 94,
+   "end_frame": 103,
+   "length": 8,
+   "motility_class": "immotile",
+   "track_length": 8,
+   "duration_s": 0.9037,
+   "path_length": 1.506,
+   "displacement": 0.498,
+   "straightness": 0.331,
+   "vcl": 1.666,
+   "vsl": 0.551,
+   "max_speed": 3.34
+  },
+  {
+   "id": 135,
+   "start_frame": 102,
+   "end_frame": 122,
+   "length": 21,
+   "motility_class": "immotile",
+   "track_length": 21,
+   "duration_s": 1.9882,
+   "path_length": 2.421,
+   "displacement": 1.447,
+   "straightness": 0.5977,
+   "vcl": 1.218,
+   "vsl": 0.728,
+   "max_speed": 3.774
+  },
+  {
+   "id": 136,
+   "start_frame": 102,
+   "end_frame": 133,
+   "length": 29,
+   "motility_class": "progressive",
+   "track_length": 29,
+   "duration_s": 3.0927,
+   "path_length": 165.899,
+   "displacement": 124.524,
+   "straightness": 0.7506,
+   "vcl": 53.642,
+   "vsl": 40.264,
+   "max_speed": 127.971
+  },
+  {
+   "id": 137,
+   "start_frame": 102,
+   "end_frame": 127,
+   "length": 25,
+   "motility_class": "immotile",
+   "track_length": 25,
+   "duration_s": 2.4902,
+   "path_length": 3.503,
+   "displacement": 0.4,
+   "straightness": 0.1142,
+   "vcl": 1.407,
+   "vsl": 0.161,
+   "max_speed": 3.438
+  },
+  {
+   "id": 138,
+   "start_frame": 104,
+   "end_frame": 174,
+   "length": 67,
+   "motility_class": "progressive",
+   "track_length": 67,
+   "duration_s": 6.9887,
+   "path_length": 361.353,
+   "displacement": 212.043,
+   "straightness": 0.5868,
+   "vcl": 51.706,
+   "vsl": 30.341,
+   "max_speed": 94.817
+  },
+  {
+   "id": 141,
+   "start_frame": 109,
+   "end_frame": 299,
+   "length": 189,
+   "motility_class": "immotile",
+   "track_length": 189,
+   "duration_s": 18.9979,
+   "path_length": 32.917,
+   "displacement": 11.648,
+   "straightness": 0.3539,
+   "vcl": 1.733,
+   "vsl": 0.613,
+   "max_speed": 13.871
+  },
+  {
+   "id": 142,
+   "start_frame": 112,
+   "end_frame": 285,
+   "length": 173,
+   "motility_class": "non_progressive",
+   "track_length": 173,
+   "duration_s": 17.2909,
+   "path_length": 104.476,
+   "displacement": 91.094,
+   "straightness": 0.8719,
+   "vcl": 6.042,
+   "vsl": 5.268,
+   "max_speed": 20.136
+  },
+  {
+   "id": 143,
+   "start_frame": 113,
+   "end_frame": 159,
+   "length": 43,
+   "motility_class": "immotile",
+   "track_length": 43,
+   "duration_s": 4.5989,
+   "path_length": 9.824,
+   "displacement": 6.026,
+   "straightness": 0.6133,
+   "vcl": 2.136,
+   "vsl": 1.31,
+   "max_speed": 7.278
+  },
+  {
+   "id": 144,
+   "start_frame": 114,
+   "end_frame": 128,
+   "length": 9,
+   "motility_class": "immotile",
+   "track_length": 9,
+   "duration_s": 1.3857,
+   "path_length": 2.906,
+   "displacement": 2.574,
+   "straightness": 0.8858,
+   "vcl": 2.097,
+   "vsl": 1.858,
+   "max_speed": 4.001
+  },
+  {
+   "id": 146,
+   "start_frame": 116,
+   "end_frame": 123,
+   "length": 6,
+   "motility_class": "immotile",
+   "track_length": 6,
+   "duration_s": 0.6828,
+   "path_length": 0.996,
+   "displacement": 0.994,
+   "straightness": 0.9979,
+   "vcl": 1.459,
+   "vsl": 1.456,
+   "max_speed": 2.975
+  },
+  {
+   "id": 147,
+   "start_frame": 116,
+   "end_frame": 128,
+   "length": 9,
+   "motility_class": "non_progressive",
+   "track_length": 9,
+   "duration_s": 1.1849,
+   "path_length": 7.502,
+   "displacement": 5.708,
+   "straightness": 0.7608,
+   "vcl": 6.332,
+   "vsl": 4.818,
+   "max_speed": 18.933
+  },
+  {
+   "id": 148,
+   "start_frame": 118,
+   "end_frame": 129,
+   "length": 12,
+   "motility_class": "progressive",
+   "track_length": 12,
+   "duration_s": 1.0844,
+   "path_length": 95.117,
+   "displacement": 88.92,
+   "straightness": 0.9349,
+   "vcl": 87.71,
+   "vsl": 81.996,
+   "max_speed": 115.852
+  },
+  {
+   "id": 159,
+   "start_frame": 133,
+   "end_frame": 142,
+   "length": 8,
+   "motility_class": "immotile",
+   "track_length": 8,
+   "duration_s": 0.9037,
+   "path_length": 5.035,
+   "displacement": 3.242,
+   "straightness": 0.6439,
+   "vcl": 5.571,
+   "vsl": 3.587,
+   "max_speed": 12.031
+  },
+  {
+   "id": 160,
+   "start_frame": 133,
+   "end_frame": 187,
+   "length": 51,
+   "motility_class": "immotile",
+   "track_length": 51,
+   "duration_s": 5.4021,
+   "path_length": 13.766,
+   "displacement": 6.979,
+   "straightness": 0.507,
+   "vcl": 2.548,
+   "vsl": 1.292,
+   "max_speed": 8.375
+  },
+  {
+   "id": 161,
+   "start_frame": 133,
+   "end_frame": 224,
+   "length": 91,
+   "motility_class": "progressive",
+   "track_length": 91,
+   "duration_s": 9.0973,
+   "path_length": 436.92,
+   "displacement": 247.79,
+   "straightness": 0.5671,
+   "vcl": 48.027,
+   "vsl": 27.238,
+   "max_speed": 103.942
+  },
+  {
+   "id": 162,
+   "start_frame": 133,
+   "end_frame": 156,
+   "length": 22,
+   "motility_class": "immotile",
+   "track_length": 22,
+   "duration_s": 2.3095,
+   "path_length": 1.572,
+   "displacement": 0.398,
+   "straightness": 0.253,
+   "vcl": 0.681,
+   "vsl": 0.172,
+   "max_speed": 2.64
+  },
+  {
+   "id": 163,
+   "start_frame": 133,
+   "end_frame": 137,
+   "length": 5,
+   "motility_class": "immotile",
+   "track_length": 5,
+   "duration_s": 0.4016,
+   "path_length": 2.057,
+   "displacement": 0.724,
+   "straightness": 0.3517,
+   "vcl": 5.122,
+   "vsl": 1.801,
+   "max_speed": 8.834
+  },
+  {
+   "id": 165,
+   "start_frame": 134,
+   "end_frame": 251,
+   "length": 110,
+   "motility_class": "non_progressive",
+   "track_length": 110,
+   "duration_s": 11.708,
+   "path_length": 73.63,
+   "displacement": 71.832,
+   "straightness": 0.9756,
+   "vcl": 6.289,
+   "vsl": 6.135,
+   "max_speed": 14.109
+  },
+  {
+   "id": 173,
+   "start_frame": 146,
+   "end_frame": 151,
+   "length": 5,
+   "motility_class": "immotile",
+   "track_length": 5,
+   "duration_s": 0.5021,
+   "path_length": 1.577,
+   "displacement": 1.546,
+   "straightness": 0.9807,
+   "vcl": 3.141,
+   "vsl": 3.08,
+   "max_speed": 3.494
+  },
+  {
+   "id": 175,
+   "start_frame": 147,
+   "end_frame": 158,
+   "length": 12,
+   "motility_class": "immotile",
+   "track_length": 12,
+   "duration_s": 1.1045,
+   "path_length": 0.382,
+   "displacement": 0.127,
+   "straightness": 0.3333,
+   "vcl": 0.346,
+   "vsl": 0.115,
+   "max_speed": 0.846
+  },
+  {
+   "id": 177,
+   "start_frame": 152,
+   "end_frame": 194,
+   "length": 39,
+   "motility_class": "immotile",
+   "track_length": 39,
+   "duration_s": 4.1972,
+   "path_length": 7.176,
+   "displacement": 1.915,
+   "straightness": 0.2669,
+   "vcl": 1.71,
+   "vsl": 0.456,
+   "max_speed": 6.598
+  },
+  {
+   "id": 178,
+   "start_frame": 154,
+   "end_frame": 159,
+   "length": 5,
+   "motility_class": "immotile",
+   "track_length": 5,
+   "duration_s": 0.5021,
+   "path_length": 0.205,
+   "displacement": 0.0,
+   "straightness": 0.0,
+   "vcl": 0.408,
+   "vsl": 0.0,
+   "max_speed": 0.543
+  },
+  {
+   "id": 185,
+   "start_frame": 165,
+   "end_frame": 292,
+   "length": 124,
+   "motility_class": "progressive",
+   "track_length": 124,
+   "duration_s": 12.692,
+   "path_length": 544.467,
+   "displacement": 383.471,
+   "straightness": 0.7043,
+   "vcl": 42.898,
+   "vsl": 30.213,
+   "max_speed": 77.594
+  },
+  {
+   "id": 186,
+   "start_frame": 166,
+   "end_frame": 299,
+   "length": 134,
+   "motility_class": "immotile",
+   "track_length": 134,
+   "duration_s": 13.2945,
+   "path_length": 24.924,
+   "displacement": 14.767,
+   "straightness": 0.5925,
+   "vcl": 1.875,
+   "vsl": 1.111,
+   "max_speed": 17.168
+  },
+  {
+   "id": 187,
+   "start_frame": 167,
+   "end_frame": 177,
+   "length": 7,
+   "motility_class": "immotile",
+   "track_length": 7,
+   "duration_s": 0.984,
+   "path_length": 3.303,
+   "displacement": 3.162,
+   "straightness": 0.9575,
+   "vcl": 3.356,
+   "vsl": 3.214,
+   "max_speed": 8.299
+  },
+  {
+   "id": 193,
+   "start_frame": 174,
+   "end_frame": 181,
+   "length": 7,
+   "motility_class": "immotile",
+   "track_length": 7,
+   "duration_s": 0.7029,
+   "path_length": 0.662,
+   "displacement": 0.627,
+   "straightness": 0.9471,
+   "vcl": 0.941,
+   "vsl": 0.892,
+   "max_speed": 3.1
+  },
+  {
+   "id": 194,
+   "start_frame": 174,
+   "end_frame": 299,
+   "length": 126,
+   "motility_class": "immotile",
+   "track_length": 126,
+   "duration_s": 12.5113,
+   "path_length": 15.371,
+   "displacement": 5.396,
+   "straightness": 0.3511,
+   "vcl": 1.229,
+   "vsl": 0.431,
+   "max_speed": 9.066
+  },
+  {
+   "id": 195,
+   "start_frame": 174,
+   "end_frame": 180,
+   "length": 7,
+   "motility_class": "non_progressive",
+   "track_length": 7,
+   "duration_s": 0.6025,
+   "path_length": 36.382,
+   "displacement": 17.599,
+   "straightness": 0.4837,
+   "vcl": 60.389,
+   "vsl": 29.211,
+   "max_speed": 87.435
+  },
+  {
+   "id": 196,
+   "start_frame": 175,
+   "end_frame": 200,
+   "length": 24,
+   "motility_class": "immotile",
+   "track_length": 24,
+   "duration_s": 2.5103,
+   "path_length": 1.712,
+   "displacement": 1.536,
+   "straightness": 0.8973,
+   "vcl": 0.682,
+   "vsl": 0.612,
+   "max_speed": 2.519
+  },
+  {
+   "id": 198,
+   "start_frame": 178,
+   "end_frame": 190,
+   "length": 10,
+   "motility_class": "non_progressive",
+   "track_length": 10,
+   "duration_s": 1.2049,
+   "path_length": 10.462,
+   "displacement": 9.759,
+   "straightness": 0.9328,
+   "vcl": 8.683,
+   "vsl": 8.099,
+   "max_speed": 58.215
+  },
+  {
+   "id": 199,
+   "start_frame": 178,
+   "end_frame": 183,
+   "length": 6,
+   "motility_class": "immotile",
+   "track_length": 6,
+   "duration_s": 0.5021,
+   "path_length": 0.709,
+   "displacement": 0.709,
+   "straightness": 1.0,
+   "vcl": 1.412,
+   "vsl": 1.412,
+   "max_speed": 4.708
+  },
+  {
+   "id": 201,
+   "start_frame": 179,
+   "end_frame": 242,
+   "length": 60,
+   "motility_class": "immotile",
+   "track_length": 60,
+   "duration_s": 6.3059,
+   "path_length": 32.906,
+   "displacement": 8.47,
+   "straightness": 0.2574,
+   "vcl": 5.218,
+   "vsl": 1.343,
+   "max_speed": 23.064
+  },
+  {
+   "id": 202,
+   "start_frame": 182,
+   "end_frame": 195,
+   "length": 14,
+   "motility_class": "immotile",
+   "track_length": 14,
+   "duration_s": 1.3054,
+   "path_length": 3.352,
+   "displacement": 0.609,
+   "straightness": 0.1816,
+   "vcl": 2.568,
+   "vsl": 0.466,
+   "max_speed": 5.907
+  },
+  {
+   "id": 206,
+   "start_frame": 186,
+   "end_frame": 211,
+   "length": 26,
+   "motility_class": "immotile",
+   "track_length": 26,
+   "duration_s": 2.5103,
+   "path_length": 1.167,
+   "displacement": 0.5,
+   "straightness": 0.4286,
+   "vcl": 0.465,
+   "vsl": 0.199,
+   "max_speed": 1.66
+  },
+  {
+   "id": 208,
+   "start_frame": 187,
+   "end_frame": 266,
+   "length": 80,
+   "motility_class": "immotile",
+   "track_length": 80,
+   "duration_s": 7.9124,
+   "path_length": 5.208,
+   "displacement": 1.732,
+   "straightness": 0.3327,
+   "vcl": 0.658,
+   "vsl": 0.219,
+   "max_speed": 3.915
+  },
+  {
+   "id": 211,
+   "start_frame": 193,
+   "end_frame": 299,
+   "length": 107,
+   "motility_class": "immotile",
+   "track_length": 107,
+   "duration_s": 10.6035,
+   "path_length": 7.353,
+   "displacement": 4.377,
+   "straightness": 0.5952,
+   "vcl": 0.693,
+   "vsl": 0.413,
+   "max_speed": 2.426
+  },
+  {
+   "id": 212,
+   "start_frame": 193,
+   "end_frame": 205,
+   "length": 9,
+   "motility_class": "immotile",
+   "track_length": 9,
+   "duration_s": 1.2049,
+   "path_length": 2.285,
+   "displacement": 2.18,
+   "straightness": 0.9539,
+   "vcl": 1.896,
+   "vsl": 1.809,
+   "max_speed": 3.32
+  },
+  {
+   "id": 214,
+   "start_frame": 195,
+   "end_frame": 299,
+   "length": 105,
+   "motility_class": "immotile",
+   "track_length": 105,
+   "duration_s": 10.4027,
+   "path_length": 4.138,
+   "displacement": 0.76,
+   "straightness": 0.1837,
+   "vcl": 0.398,
+   "vsl": 0.073,
+   "max_speed": 1.718
+  },
+  {
+   "id": 215,
+   "start_frame": 197,
+   "end_frame": 251,
+   "length": 53,
+   "motility_class": "non_progressive",
+   "track_length": 53,
+   "duration_s": 5.4021,
+   "path_length": 135.8,
+   "displacement": 72.033,
+   "straightness": 0.5304,
+   "vcl": 25.138,
+   "vsl": 13.334,
+   "max_speed": 95.236
+  },
+  {
+   "id": 216,
+   "start_frame": 197,
+   "end_frame": 226,
+   "length": 26,
+   "motility_class": "immotile",
+   "track_length": 26,
+   "duration_s": 2.8919,
+   "path_length": 2.927,
+   "displacement": 1.487,
+   "straightness": 0.508,
+   "vcl": 1.012,
+   "vsl": 0.514,
+   "max_speed": 3.078
+  },
+  {
+   "id": 217,
+   "start_frame": 197,
+   "end_frame": 202,
+   "length": 6,
+   "motility_class": "immotile",
+   "track_length": 6,
+   "duration_s": 0.5021,
+   "path_length": 1.988,
+   "displacement": 1.98,
+   "straightness": 0.9962,
+   "vcl": 3.959,
+   "vsl": 3.944,
+   "max_speed": 5.817
+  },
+  {
+   "id": 222,
+   "start_frame": 204,
+   "end_frame": 212,
+   "length": 9,
+   "motility_class": "immotile",
+   "track_length": 9,
+   "duration_s": 0.8033,
+   "path_length": 0.0,
+   "displacement": 0.0,
+   "straightness": 0.0,
+   "vcl": 0.0,
+   "vsl": 0.0,
+   "max_speed": 0.0
+  },
+  {
+   "id": 223,
+   "start_frame": 207,
+   "end_frame": 299,
+   "length": 93,
+   "motility_class": "immotile",
+   "track_length": 93,
+   "duration_s": 9.1977,
+   "path_length": 29.367,
+   "displacement": 26.034,
+   "straightness": 0.8865,
+   "vcl": 3.193,
+   "vsl": 2.83,
+   "max_speed": 7.754
+  },
+  {
+   "id": 225,
+   "start_frame": 209,
+   "end_frame": 230,
+   "length": 17,
+   "motility_class": "immotile",
+   "track_length": 17,
+   "duration_s": 2.0886,
+   "path_length": 2.022,
+   "displacement": 1.536,
+   "straightness": 0.7595,
+   "vcl": 0.968,
+   "vsl": 0.735,
+   "max_speed": 2.583
+  },
+  {
+   "id": 226,
+   "start_frame": 210,
+   "end_frame": 219,
+   "length": 6,
+   "motility_class": "immotile",
+   "track_length": 6,
+   "duration_s": 0.9037,
+   "path_length": 1.119,
+   "displacement": 0.954,
+   "straightness": 0.8527,
+   "vcl": 1.239,
+   "vsl": 1.056,
+   "max_speed": 2.589
+  },
+  {
+   "id": 228,
+   "start_frame": 212,
+   "end_frame": 299,
+   "length": 88,
+   "motility_class": "immotile",
+   "track_length": 88,
+   "duration_s": 8.6957,
+   "path_length": 4.375,
+   "displacement": 0.238,
+   "straightness": 0.0544,
+   "vcl": 0.503,
+   "vsl": 0.027,
+   "max_speed": 3.048
+  },
+  {
+   "id": 230,
+   "start_frame": 218,
+   "end_frame": 255,
+   "length": 32,
+   "motility_class": "progressive",
+   "track_length": 32,
+   "duration_s": 3.6952,
+   "path_length": 197.698,
+   "displacement": 155.278,
+   "straightness": 0.7854,
+   "vcl": 53.502,
+   "vsl": 42.022,
+   "max_speed": 122.338
+  },
+  {
+   "id": 232,
+   "start_frame": 220,
+   "end_frame": 296,
+   "length": 75,
+   "motility_class": "immotile",
+   "track_length": 75,
+   "duration_s": 7.6112,
+   "path_length": 6.036,
+   "displacement": 2.548,
+   "straightness": 0.4221,
+   "vcl": 0.793,
+   "vsl": 0.335,
+   "max_speed": 3.661
+  },
+  {
+   "id": 234,
+   "start_frame": 221,
+   "end_frame": 225,
+   "length": 5,
+   "motility_class": "immotile",
+   "track_length": 5,
+   "duration_s": 0.4016,
+   "path_length": 0.142,
+   "displacement": 0.141,
+   "straightness": 0.9917,
+   "vcl": 0.354,
+   "vsl": 0.351,
+   "max_speed": 0.525
+  },
+  {
+   "id": 235,
+   "start_frame": 222,
+   "end_frame": 247,
+   "length": 22,
+   "motility_class": "immotile",
+   "track_length": 22,
+   "duration_s": 2.5103,
+   "path_length": 0.212,
+   "displacement": 0.127,
+   "straightness": 0.6,
+   "vcl": 0.085,
+   "vsl": 0.051,
+   "max_speed": 0.423
+  },
+  {
+   "id": 237,
+   "start_frame": 222,
+   "end_frame": 253,
+   "length": 25,
+   "motility_class": "progressive",
+   "track_length": 25,
+   "duration_s": 3.1128,
+   "path_length": 136.591,
+   "displacement": 87.632,
+   "straightness": 0.6416,
+   "vcl": 43.881,
+   "vsl": 28.153,
+   "max_speed": 98.723
+  },
+  {
+   "id": 239,
+   "start_frame": 229,
+   "end_frame": 299,
+   "length": 70,
+   "motility_class": "immotile",
+   "track_length": 70,
+   "duration_s": 7.0087,
+   "path_length": 4.77,
+   "displacement": 1.288,
+   "straightness": 0.27,
+   "vcl": 0.681,
+   "vsl": 0.184,
+   "max_speed": 2.672
+  },
+  {
+   "id": 240,
+   "start_frame": 229,
+   "end_frame": 237,
+   "length": 8,
+   "motility_class": "immotile",
+   "track_length": 8,
+   "duration_s": 0.8033,
+   "path_length": 0.457,
+   "displacement": 0.418,
+   "straightness": 0.915,
+   "vcl": 0.569,
+   "vsl": 0.52,
+   "max_speed": 1.09
+  },
+  {
+   "id": 242,
+   "start_frame": 239,
+   "end_frame": 299,
+   "length": 61,
+   "motility_class": "immotile",
+   "track_length": 61,
+   "duration_s": 6.0046,
+   "path_length": 3.69,
+   "displacement": 0.783,
+   "straightness": 0.2121,
+   "vcl": 0.614,
+   "vsl": 0.13,
+   "max_speed": 2.562
+  },
+  {
+   "id": 243,
+   "start_frame": 240,
+   "end_frame": 253,
+   "length": 14,
+   "motility_class": "immotile",
+   "track_length": 14,
+   "duration_s": 1.3054,
+   "path_length": 10.68,
+   "displacement": 5.105,
+   "straightness": 0.478,
+   "vcl": 8.182,
+   "vsl": 3.911,
+   "max_speed": 16.005
+  },
+  {
+   "id": 246,
+   "start_frame": 242,
+   "end_frame": 299,
+   "length": 56,
+   "motility_class": "immotile",
+   "track_length": 56,
+   "duration_s": 5.7034,
+   "path_length": 7.985,
+   "displacement": 5.304,
+   "straightness": 0.6642,
+   "vcl": 1.4,
+   "vsl": 0.93,
+   "max_speed": 2.878
+  },
+  {
+   "id": 248,
+   "start_frame": 243,
+   "end_frame": 299,
+   "length": 57,
+   "motility_class": "immotile",
+   "track_length": 57,
+   "duration_s": 5.603,
+   "path_length": 3.622,
+   "displacement": 1.205,
+   "straightness": 0.3327,
+   "vcl": 0.647,
+   "vsl": 0.215,
+   "max_speed": 2.228
+  },
+  {
+   "id": 251,
+   "start_frame": 256,
+   "end_frame": 299,
+   "length": 39,
+   "motility_class": "progressive",
+   "track_length": 39,
+   "duration_s": 4.2976,
+   "path_length": 180.733,
+   "displacement": 124.629,
+   "straightness": 0.6896,
+   "vcl": 42.054,
+   "vsl": 29.0,
+   "max_speed": 97.749
+  },
+  {
+   "id": 253,
+   "start_frame": 263,
+   "end_frame": 299,
+   "length": 37,
+   "motility_class": "immotile",
+   "track_length": 37,
+   "duration_s": 3.5947,
+   "path_length": 1.024,
+   "displacement": 1.0,
+   "straightness": 0.9764,
+   "vcl": 0.285,
+   "vsl": 0.278,
+   "max_speed": 1.578
+  },
+  {
+   "id": 254,
+   "start_frame": 263,
+   "end_frame": 269,
+   "length": 5,
+   "motility_class": "immotile",
+   "track_length": 5,
+   "duration_s": 0.5824,
+   "path_length": 0.261,
+   "displacement": 0.167,
+   "straightness": 0.6407,
+   "vcl": 0.448,
+   "vsl": 0.287,
+   "max_speed": 0.608
+  },
+  {
+   "id": 255,
+   "start_frame": 264,
+   "end_frame": 299,
+   "length": 35,
+   "motility_class": "non_progressive",
+   "track_length": 35,
+   "duration_s": 3.4943,
+   "path_length": 100.825,
+   "displacement": 50.023,
+   "straightness": 0.4961,
+   "vcl": 28.854,
+   "vsl": 14.315,
+   "max_speed": 79.592
+  },
+  {
+   "id": 256,
+   "start_frame": 268,
+   "end_frame": 272,
+   "length": 5,
+   "motility_class": "immotile",
+   "track_length": 5,
+   "duration_s": 0.3816,
+   "path_length": 0.0,
+   "displacement": 0.0,
+   "straightness": 0.0,
+   "vcl": 0.0,
+   "vsl": 0.0,
+   "max_speed": 0.0
+  },
+  {
+   "id": 257,
+   "start_frame": 269,
+   "end_frame": 299,
+   "length": 31,
+   "motility_class": "immotile",
+   "track_length": 31,
+   "duration_s": 3.0124,
+   "path_length": 2.153,
+   "displacement": 0.775,
+   "straightness": 0.3598,
+   "vcl": 0.715,
+   "vsl": 0.257,
+   "max_speed": 2.376
+  },
+  {
+   "id": 266,
+   "start_frame": 283,
+   "end_frame": 299,
+   "length": 17,
+   "motility_class": "immotile",
+   "track_length": 17,
+   "duration_s": 1.6066,
+   "path_length": 0.5,
+   "displacement": 0.5,
+   "straightness": 1.0,
+   "vcl": 0.311,
+   "vsl": 0.311,
+   "max_speed": 1.66
+  },
+  {
+   "id": 267,
+   "start_frame": 285,
+   "end_frame": 299,
+   "length": 15,
+   "motility_class": "immotile",
+   "track_length": 15,
+   "duration_s": 1.4058,
+   "path_length": 5.455,
+   "displacement": 5.253,
+   "straightness": 0.9629,
+   "vcl": 3.88,
+   "vsl": 3.736,
+   "max_speed": 5.793
+  },
+  {
+   "id": 270,
+   "start_frame": 291,
+   "end_frame": 299,
+   "length": 8,
+   "motility_class": "immotile",
+   "track_length": 8,
+   "duration_s": 0.8033,
+   "path_length": 0.824,
+   "displacement": 0.781,
+   "straightness": 0.9485,
+   "vcl": 1.025,
+   "vsl": 0.973,
+   "max_speed": 1.486
+  },
+  {
+   "id": 271,
+   "start_frame": 294,
+   "end_frame": 299,
+   "length": 6,
+   "motility_class": "immotile",
+   "track_length": 6,
+   "duration_s": 0.5021,
+   "path_length": 1.493,
+   "displacement": 1.478,
+   "straightness": 0.9896,
+   "vcl": 2.975,
+   "vsl": 2.944,
+   "max_speed": 4.351
+  },
+  {
+   "id": 272,
+   "start_frame": 294,
+   "end_frame": 299,
+   "length": 6,
+   "motility_class": "progressive",
+   "track_length": 6,
+   "duration_s": 0.5021,
+   "path_length": 43.432,
+   "displacement": 40.665,
+   "straightness": 0.9363,
+   "vcl": 86.508,
+   "vsl": 80.997,
+   "max_speed": 94.719
+  },
+  {
+   "id": 273,
+   "start_frame": 295,
+   "end_frame": 299,
+   "length": 5,
+   "motility_class": "immotile",
+   "track_length": 5,
+   "duration_s": 0.4016,
+   "path_length": 1.818,
+   "displacement": 1.171,
+   "straightness": 0.6443,
+   "vcl": 4.526,
+   "vsl": 2.916,
+   "max_speed": 7.977
+  }
+ ],
+ "morphology": {
+  "total": 161,
+  "counts": {
+   "small": 89,
+   "large": 0,
+   "low_solidity": 12,
+   "elongated": 5,
+   "rounded": 35,
+   "irregular": 0,
+   "normal_like": 20
+  },
+  "percent": {
+   "small": 55.28,
+   "large": 0.0,
+   "low_solidity": 7.45,
+   "elongated": 3.11,
+   "rounded": 21.74,
+   "irregular": 0.0,
+   "normal_like": 12.42
+  },
+  "mean_area": 12.9596,
+  "mean_aspect_ratio": 1.65,
+  "mean_circularity": 0.6882,
+  "mean_solidity": 0.9158,
+  "config": {
+   "small_max_area": 10.0,
+   "large_min_area": 120.0,
+   "low_solidity": 0.75,
+   "elongated_min_ar": 2.2,
+   "rounded_max_ar": 1.4,
+   "rounded_min_circularity": 0.7,
+   "irregular_max_circularity": 0.5
+  },
+  "objects": [
+   {
+    "track_id": 1,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 12.2426,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7965,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 2,
+    "category": "normal_like",
+    "features": {
+     "area": 16.0,
+     "perimeter": 17.6569,
+     "bbox_w": 7,
+     "bbox_h": 5,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 4.5135
+    }
+   },
+   {
+    "track_id": 3,
+    "category": "small",
+    "features": {
+     "area": 6.5,
+     "perimeter": 10.2426,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.7786,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.8768
+    }
+   },
+   {
+    "track_id": 5,
+    "category": "rounded",
+    "features": {
+     "area": 24.5,
+     "perimeter": 19.0711,
+     "bbox_w": 7,
+     "bbox_h": 6,
+     "aspect_ratio": 1.2,
+     "circularity": 0.8465,
+     "convexity": 0.9907,
+     "solidity": 0.98,
+     "equivalent_diameter": 5.5852
+    }
+   },
+   {
+    "track_id": 6,
+    "category": "normal_like",
+    "features": {
+     "area": 15.0,
+     "perimeter": 16.4853,
+     "bbox_w": 7,
+     "bbox_h": 5,
+     "aspect_ratio": 1.4444,
+     "circularity": 0.6936,
+     "convexity": 0.9568,
+     "solidity": 0.8824,
+     "equivalent_diameter": 4.3702
+    }
+   },
+   {
+    "track_id": 7,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 14.4853,
+     "bbox_w": 6,
+     "bbox_h": 5,
+     "aspect_ratio": 3.0,
+     "circularity": 0.4791,
+     "convexity": 0.9754,
+     "solidity": 0.8889,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 8,
+    "category": "rounded",
+    "features": {
+     "area": 11.0,
+     "perimeter": 13.6569,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.0,
+     "circularity": 0.7411,
+     "convexity": 0.9739,
+     "solidity": 0.9167,
+     "equivalent_diameter": 3.7424
+    }
+   },
+   {
+    "track_id": 9,
+    "category": "rounded",
+    "features": {
+     "area": 20.5,
+     "perimeter": 17.0711,
+     "bbox_w": 6,
+     "bbox_h": 6,
+     "aspect_ratio": 1.0,
+     "circularity": 0.884,
+     "convexity": 0.9896,
+     "solidity": 0.9762,
+     "equivalent_diameter": 5.109
+    }
+   },
+   {
+    "track_id": 10,
+    "category": "normal_like",
+    "features": {
+     "area": 17.5,
+     "perimeter": 17.0711,
+     "bbox_w": 7,
+     "bbox_h": 5,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7546,
+     "convexity": 0.9896,
+     "solidity": 0.9722,
+     "equivalent_diameter": 4.7203
+    }
+   },
+   {
+    "track_id": 11,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 12,
+    "category": "normal_like",
+    "features": {
+     "area": 21.5,
+     "perimeter": 19.8995,
+     "bbox_w": 7,
+     "bbox_h": 7,
+     "aspect_ratio": 1.8333,
+     "circularity": 0.6823,
+     "convexity": 0.991,
+     "solidity": 0.9773,
+     "equivalent_diameter": 5.2321
+    }
+   },
+   {
+    "track_id": 13,
+    "category": "rounded",
+    "features": {
+     "area": 19.0,
+     "perimeter": 16.4853,
+     "bbox_w": 6,
+     "bbox_h": 6,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8786,
+     "convexity": 0.9892,
+     "solidity": 0.9744,
+     "equivalent_diameter": 4.9185
+    }
+   },
+   {
+    "track_id": 14,
+    "category": "rounded",
+    "features": {
+     "area": 16.0,
+     "perimeter": 15.6569,
+     "bbox_w": 6,
+     "bbox_h": 5,
+     "aspect_ratio": 1.25,
+     "circularity": 0.8202,
+     "convexity": 0.9886,
+     "solidity": 0.9697,
+     "equivalent_diameter": 4.5135
+    }
+   },
+   {
+    "track_id": 15,
+    "category": "small",
+    "features": {
+     "area": 9.0,
+     "perimeter": 11.6569,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.3851
+    }
+   },
+   {
+    "track_id": 16,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 17,
+    "category": "elongated",
+    "features": {
+     "area": 15.0,
+     "perimeter": 17.6569,
+     "bbox_w": 4,
+     "bbox_h": 8,
+     "aspect_ratio": 2.3333,
+     "circularity": 0.6046,
+     "convexity": 0.9899,
+     "solidity": 0.9677,
+     "equivalent_diameter": 4.3702
+    }
+   },
+   {
+    "track_id": 18,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 11.6569,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7398,
+     "convexity": 0.9847,
+     "solidity": 0.9412,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 19,
+    "category": "small",
+    "features": {
+     "area": 7.0,
+     "perimeter": 10.8284,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.7502,
+     "convexity": 0.9835,
+     "solidity": 0.9333,
+     "equivalent_diameter": 2.9854
+    }
+   },
+   {
+    "track_id": 20,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 11.6569,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7398,
+     "convexity": 0.9847,
+     "solidity": 0.9412,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 21,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 12.2426,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7965,
+     "convexity": 0.9854,
+     "solidity": 0.95,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 22,
+    "category": "normal_like",
+    "features": {
+     "area": 23.5,
+     "perimeter": 19.0711,
+     "bbox_w": 5,
+     "bbox_h": 8,
+     "aspect_ratio": 1.75,
+     "circularity": 0.8119,
+     "convexity": 0.9907,
+     "solidity": 0.9792,
+     "equivalent_diameter": 5.47
+    }
+   },
+   {
+    "track_id": 24,
+    "category": "normal_like",
+    "features": {
+     "area": 28.0,
+     "perimeter": 23.3137,
+     "bbox_w": 8,
+     "bbox_h": 8,
+     "aspect_ratio": 1.8571,
+     "circularity": 0.6474,
+     "convexity": 0.9724,
+     "solidity": 0.9032,
+     "equivalent_diameter": 5.9708
+    }
+   },
+   {
+    "track_id": 25,
+    "category": "low_solidity",
+    "features": {
+     "area": 88.5,
+     "perimeter": 68.0416,
+     "bbox_w": 10,
+     "bbox_h": 26,
+     "aspect_ratio": 2.7778,
+     "circularity": 0.2402,
+     "convexity": 0.8997,
+     "solidity": 0.5463,
+     "equivalent_diameter": 10.6152
+    }
+   },
+   {
+    "track_id": 26,
+    "category": "small",
+    "features": {
+     "area": 8.5,
+     "perimeter": 12.2426,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7127,
+     "convexity": 0.9854,
+     "solidity": 0.9444,
+     "equivalent_diameter": 3.2898
+    }
+   },
+   {
+    "track_id": 27,
+    "category": "small",
+    "features": {
+     "area": 9.0,
+     "perimeter": 11.6569,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.3851
+    }
+   },
+   {
+    "track_id": 28,
+    "category": "rounded",
+    "features": {
+     "area": 20.0,
+     "perimeter": 17.6569,
+     "bbox_w": 6,
+     "bbox_h": 6,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 5.0463
+    }
+   },
+   {
+    "track_id": 29,
+    "category": "rounded",
+    "features": {
+     "area": 14.5,
+     "perimeter": 15.0711,
+     "bbox_w": 5,
+     "bbox_h": 6,
+     "aspect_ratio": 1.25,
+     "circularity": 0.8022,
+     "convexity": 0.9882,
+     "solidity": 0.9667,
+     "equivalent_diameter": 4.2967
+    }
+   },
+   {
+    "track_id": 30,
+    "category": "normal_like",
+    "features": {
+     "area": 12.0,
+     "perimeter": 14.4853,
+     "bbox_w": 6,
+     "bbox_h": 5,
+     "aspect_ratio": 2.0,
+     "circularity": 0.7187,
+     "convexity": 0.9877,
+     "solidity": 0.96,
+     "equivalent_diameter": 3.9088
+    }
+   },
+   {
+    "track_id": 31,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 11.6569,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7398,
+     "convexity": 0.9847,
+     "solidity": 0.9412,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 32,
+    "category": "normal_like",
+    "features": {
+     "area": 34.5,
+     "perimeter": 27.0711,
+     "bbox_w": 9,
+     "bbox_h": 8,
+     "aspect_ratio": 1.1429,
+     "circularity": 0.5916,
+     "convexity": 0.9458,
+     "solidity": 0.8415,
+     "equivalent_diameter": 6.6277
+    }
+   },
+   {
+    "track_id": 33,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 12.2426,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7965,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 34,
+    "category": "low_solidity",
+    "features": {
+     "area": 43.0,
+     "perimeter": 40.6274,
+     "bbox_w": 17,
+     "bbox_h": 9,
+     "aspect_ratio": 3.2899,
+     "circularity": 0.3274,
+     "convexity": 0.9461,
+     "solidity": 0.6515,
+     "equivalent_diameter": 7.3993
+    }
+   },
+   {
+    "track_id": 35,
+    "category": "small",
+    "features": {
+     "area": 9.0,
+     "perimeter": 11.6569,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.3851
+    }
+   },
+   {
+    "track_id": 36,
+    "category": "low_solidity",
+    "features": {
+     "area": 19.5,
+     "perimeter": 41.5563,
+     "bbox_w": 10,
+     "bbox_h": 14,
+     "aspect_ratio": 2.4103,
+     "circularity": 0.1419,
+     "convexity": 0.8366,
+     "solidity": 0.3095,
+     "equivalent_diameter": 4.9828
+    }
+   },
+   {
+    "track_id": 37,
+    "category": "small",
+    "features": {
+     "area": 9.0,
+     "perimeter": 11.6569,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8323,
+     "convexity": 0.9847,
+     "solidity": 0.9474,
+     "equivalent_diameter": 3.3851
+    }
+   },
+   {
+    "track_id": 38,
+    "category": "low_solidity",
+    "features": {
+     "area": 16.0,
+     "perimeter": 29.3137,
+     "bbox_w": 4,
+     "bbox_h": 13,
+     "aspect_ratio": 4.0,
+     "circularity": 0.234,
+     "convexity": 0.9313,
+     "solidity": 0.5,
+     "equivalent_diameter": 4.5135
+    }
+   },
+   {
+    "track_id": 39,
+    "category": "rounded",
+    "features": {
+     "area": 10.5,
+     "perimeter": 12.2426,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8803,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.6564
+    }
+   },
+   {
+    "track_id": 40,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 0.9798,
+     "solidity": 0.8889,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 41,
+    "category": "rounded",
+    "features": {
+     "area": 16.0,
+     "perimeter": 15.6569,
+     "bbox_w": 6,
+     "bbox_h": 5,
+     "aspect_ratio": 1.25,
+     "circularity": 0.8202,
+     "convexity": 0.9886,
+     "solidity": 0.9697,
+     "equivalent_diameter": 4.5135
+    }
+   },
+   {
+    "track_id": 42,
+    "category": "rounded",
+    "features": {
+     "area": 25.5,
+     "perimeter": 21.0711,
+     "bbox_w": 8,
+     "bbox_h": 6,
+     "aspect_ratio": 1.4,
+     "circularity": 0.7217,
+     "convexity": 0.9915,
+     "solidity": 0.9808,
+     "equivalent_diameter": 5.698
+    }
+   },
+   {
+    "track_id": 43,
+    "category": "rounded",
+    "features": {
+     "area": 12.0,
+     "perimeter": 13.6569,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8085,
+     "convexity": 0.987,
+     "solidity": 0.96,
+     "equivalent_diameter": 3.9088
+    }
+   },
+   {
+    "track_id": 44,
+    "category": "rounded",
+    "features": {
+     "area": 11.0,
+     "perimeter": 12.4853,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8868,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.7424
+    }
+   },
+   {
+    "track_id": 45,
+    "category": "low_solidity",
+    "features": {
+     "area": 47.5,
+     "perimeter": 42.3848,
+     "bbox_w": 10,
+     "bbox_h": 16,
+     "aspect_ratio": 3.0625,
+     "circularity": 0.3323,
+     "convexity": 0.9034,
+     "solidity": 0.6738,
+     "equivalent_diameter": 7.7768
+    }
+   },
+   {
+    "track_id": 46,
+    "category": "normal_like",
+    "features": {
+     "area": 39.0,
+     "perimeter": 26.9706,
+     "bbox_w": 8,
+     "bbox_h": 11,
+     "aspect_ratio": 1.9032,
+     "circularity": 0.6737,
+     "convexity": 0.9633,
+     "solidity": 0.907,
+     "equivalent_diameter": 7.0467
+    }
+   },
+   {
+    "track_id": 47,
+    "category": "normal_like",
+    "features": {
+     "area": 15.5,
+     "perimeter": 17.0711,
+     "bbox_w": 7,
+     "bbox_h": 5,
+     "aspect_ratio": 1.875,
+     "circularity": 0.6684,
+     "convexity": 0.9687,
+     "solidity": 0.9118,
+     "equivalent_diameter": 4.4424
+    }
+   },
+   {
+    "track_id": 48,
+    "category": "rounded",
+    "features": {
+     "area": 13.0,
+     "perimeter": 13.6569,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8759,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 4.0684
+    }
+   },
+   {
+    "track_id": 49,
+    "category": "small",
+    "features": {
+     "area": 7.0,
+     "perimeter": 10.8284,
+     "bbox_w": 5,
+     "bbox_h": 3,
+     "aspect_ratio": 2.0,
+     "circularity": 0.7502,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.9854
+    }
+   },
+   {
+    "track_id": 50,
+    "category": "low_solidity",
+    "features": {
+     "area": 59.0,
+     "perimeter": 46.6274,
+     "bbox_w": 16,
+     "bbox_h": 14,
+     "aspect_ratio": 2.5213,
+     "circularity": 0.341,
+     "convexity": 0.9083,
+     "solidity": 0.599,
+     "equivalent_diameter": 8.6672
+    }
+   },
+   {
+    "track_id": 51,
+    "category": "normal_like",
+    "features": {
+     "area": 17.0,
+     "perimeter": 16.4853,
+     "bbox_w": 7,
+     "bbox_h": 5,
+     "aspect_ratio": 1.4444,
+     "circularity": 0.7861,
+     "convexity": 0.9784,
+     "solidity": 0.9444,
+     "equivalent_diameter": 4.6524
+    }
+   },
+   {
+    "track_id": 52,
+    "category": "rounded",
+    "features": {
+     "area": 13.0,
+     "perimeter": 13.6569,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8759,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 4.0684
+    }
+   },
+   {
+    "track_id": 53,
+    "category": "normal_like",
+    "features": {
+     "area": 12.0,
+     "perimeter": 14.8284,
+     "bbox_w": 6,
+     "bbox_h": 4,
+     "aspect_ratio": 1.6667,
+     "circularity": 0.6858,
+     "convexity": 0.988,
+     "solidity": 0.96,
+     "equivalent_diameter": 3.9088
+    }
+   },
+   {
+    "track_id": 54,
+    "category": "rounded",
+    "features": {
+     "area": 16.5,
+     "perimeter": 16.2426,
+     "bbox_w": 5,
+     "bbox_h": 6,
+     "aspect_ratio": 1.25,
+     "circularity": 0.7859,
+     "convexity": 0.989,
+     "solidity": 0.9706,
+     "equivalent_diameter": 4.5835
+    }
+   },
+   {
+    "track_id": 55,
+    "category": "rounded",
+    "features": {
+     "area": 11.0,
+     "perimeter": 13.6569,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.0,
+     "circularity": 0.7411,
+     "convexity": 0.9816,
+     "solidity": 0.9167,
+     "equivalent_diameter": 3.7424
+    }
+   },
+   {
+    "track_id": 58,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 60,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 0.9798,
+     "solidity": 0.8889,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 62,
+    "category": "rounded",
+    "features": {
+     "area": 21.0,
+     "perimeter": 17.6569,
+     "bbox_w": 6,
+     "bbox_h": 6,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8465,
+     "convexity": 0.9899,
+     "solidity": 0.9767,
+     "equivalent_diameter": 5.1709
+    }
+   },
+   {
+    "track_id": 63,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 66,
+    "category": "normal_like",
+    "features": {
+     "area": 28.0,
+     "perimeter": 22.1421,
+     "bbox_w": 9,
+     "bbox_h": 7,
+     "aspect_ratio": 2.0,
+     "circularity": 0.7177,
+     "convexity": 0.9899,
+     "solidity": 0.9655,
+     "equivalent_diameter": 5.9708
+    }
+   },
+   {
+    "track_id": 67,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 10.8284,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8574,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 70,
+    "category": "small",
+    "features": {
+     "area": 7.5,
+     "perimeter": 10.2426,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8984,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.0902
+    }
+   },
+   {
+    "track_id": 71,
+    "category": "small",
+    "features": {
+     "area": 7.0,
+     "perimeter": 9.6569,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.9433,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.9854
+    }
+   },
+   {
+    "track_id": 73,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 75,
+    "category": "normal_like",
+    "features": {
+     "area": 18.0,
+     "perimeter": 17.6569,
+     "bbox_w": 5,
+     "bbox_h": 7,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7255,
+     "convexity": 0.9899,
+     "solidity": 0.973,
+     "equivalent_diameter": 4.7873
+    }
+   },
+   {
+    "track_id": 82,
+    "category": "rounded",
+    "features": {
+     "area": 20.5,
+     "perimeter": 17.0711,
+     "bbox_w": 6,
+     "bbox_h": 6,
+     "aspect_ratio": 1.0,
+     "circularity": 0.884,
+     "convexity": 0.9896,
+     "solidity": 0.9762,
+     "equivalent_diameter": 5.109
+    }
+   },
+   {
+    "track_id": 86,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 8.2426,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 87,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 11.6569,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7398,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 88,
+    "category": "rounded",
+    "features": {
+     "area": 11.5,
+     "perimeter": 13.0711,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.2,
+     "circularity": 0.8458,
+     "convexity": 0.9864,
+     "solidity": 0.9583,
+     "equivalent_diameter": 3.8265
+    }
+   },
+   {
+    "track_id": 89,
+    "category": "normal_like",
+    "features": {
+     "area": 11.0,
+     "perimeter": 13.6569,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.5714,
+     "circularity": 0.7411,
+     "convexity": 0.9739,
+     "solidity": 0.9167,
+     "equivalent_diameter": 3.7424
+    }
+   },
+   {
+    "track_id": 90,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 10.2426,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 2.0,
+     "circularity": 0.6588,
+     "convexity": 0.9826,
+     "solidity": 0.9167,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 91,
+    "category": "rounded",
+    "features": {
+     "area": 16.0,
+     "perimeter": 15.6569,
+     "bbox_w": 6,
+     "bbox_h": 5,
+     "aspect_ratio": 1.25,
+     "circularity": 0.8202,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 4.5135
+    }
+   },
+   {
+    "track_id": 92,
+    "category": "small",
+    "features": {
+     "area": 6.0,
+     "perimeter": 10.8284,
+     "bbox_w": 5,
+     "bbox_h": 3,
+     "aspect_ratio": 2.0,
+     "circularity": 0.643,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.764
+    }
+   },
+   {
+    "track_id": 95,
+    "category": "rounded",
+    "features": {
+     "area": 10.5,
+     "perimeter": 12.2426,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8803,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.6564
+    }
+   },
+   {
+    "track_id": 96,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 10.2426,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.6588,
+     "convexity": 0.9826,
+     "solidity": 0.9167,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 98,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 99,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 10.2426,
+     "bbox_w": 3,
+     "bbox_h": 5,
+     "aspect_ratio": 2.0,
+     "circularity": 0.6588,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 100,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 13.0711,
+     "bbox_w": 6,
+     "bbox_h": 4,
+     "aspect_ratio": 1.75,
+     "circularity": 0.6987,
+     "convexity": 0.9864,
+     "solidity": 0.95,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 101,
+    "category": "low_solidity",
+    "features": {
+     "area": 12.5,
+     "perimeter": 19.8995,
+     "bbox_w": 6,
+     "bbox_h": 8,
+     "aspect_ratio": 3.2143,
+     "circularity": 0.3967,
+     "convexity": 0.9561,
+     "solidity": 0.7353,
+     "equivalent_diameter": 3.9894
+    }
+   },
+   {
+    "track_id": 102,
+    "category": "low_solidity",
+    "features": {
+     "area": 23.0,
+     "perimeter": 34.9706,
+     "bbox_w": 12,
+     "bbox_h": 11,
+     "aspect_ratio": 3.7619,
+     "circularity": 0.2363,
+     "convexity": 0.9217,
+     "solidity": 0.5897,
+     "equivalent_diameter": 5.4115
+    }
+   },
+   {
+    "track_id": 104,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 9.4142,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7798,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 105,
+    "category": "low_solidity",
+    "features": {
+     "area": 36.0,
+     "perimeter": 34.1421,
+     "bbox_w": 10,
+     "bbox_h": 10,
+     "aspect_ratio": 1.0,
+     "circularity": 0.3881,
+     "convexity": 0.8542,
+     "solidity": 0.6606,
+     "equivalent_diameter": 6.7703
+    }
+   },
+   {
+    "track_id": 106,
+    "category": "normal_like",
+    "features": {
+     "area": 11.0,
+     "perimeter": 13.6569,
+     "bbox_w": 4,
+     "bbox_h": 6,
+     "aspect_ratio": 1.6667,
+     "circularity": 0.7411,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.7424
+    }
+   },
+   {
+    "track_id": 108,
+    "category": "small",
+    "features": {
+     "area": 6.5,
+     "perimeter": 16.2426,
+     "bbox_w": 3,
+     "bbox_h": 8,
+     "aspect_ratio": 4.0,
+     "circularity": 0.3096,
+     "convexity": 0.9796,
+     "solidity": 0.7222,
+     "equivalent_diameter": 2.8768
+    }
+   },
+   {
+    "track_id": 109,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 12.2426,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7965,
+     "convexity": 0.9854,
+     "solidity": 0.95,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 110,
+    "category": "rounded",
+    "features": {
+     "area": 18.0,
+     "perimeter": 16.4853,
+     "bbox_w": 6,
+     "bbox_h": 6,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8323,
+     "convexity": 0.9784,
+     "solidity": 0.9474,
+     "equivalent_diameter": 4.7873
+    }
+   },
+   {
+    "track_id": 111,
+    "category": "small",
+    "features": {
+     "area": 7.0,
+     "perimeter": 10.8284,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.7502,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.9854
+    }
+   },
+   {
+    "track_id": 113,
+    "category": "normal_like",
+    "features": {
+     "area": 20.5,
+     "perimeter": 18.2426,
+     "bbox_w": 7,
+     "bbox_h": 5,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7741,
+     "convexity": 0.9902,
+     "solidity": 0.9762,
+     "equivalent_diameter": 5.109
+    }
+   },
+   {
+    "track_id": 120,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 9.4142,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7798,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 123,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 15.6569,
+     "bbox_w": 7,
+     "bbox_h": 4,
+     "aspect_ratio": 2.7,
+     "circularity": 0.4101,
+     "convexity": 0.9672,
+     "solidity": 0.7619,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 125,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 127,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 9.4142,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7798,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 128,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 10.2426,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.6588,
+     "convexity": 0.9826,
+     "solidity": 0.9167,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 129,
+    "category": "small",
+    "features": {
+     "area": 7.0,
+     "perimeter": 11.6569,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6474,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.9854
+    }
+   },
+   {
+    "track_id": 130,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 11.4142,
+     "bbox_w": 2,
+     "bbox_h": 6,
+     "aspect_ratio": 5.0,
+     "circularity": 0.434,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 135,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 10.2426,
+     "bbox_w": 3,
+     "bbox_h": 5,
+     "aspect_ratio": 2.0,
+     "circularity": 0.6588,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 136,
+    "category": "rounded",
+    "features": {
+     "area": 11.5,
+     "perimeter": 13.0711,
+     "bbox_w": 5,
+     "bbox_h": 5,
+     "aspect_ratio": 1.2,
+     "circularity": 0.8458,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.8265
+    }
+   },
+   {
+    "track_id": 137,
+    "category": "small",
+    "features": {
+     "area": 8.5,
+     "perimeter": 14.2426,
+     "bbox_w": 6,
+     "bbox_h": 4,
+     "aspect_ratio": 2.3,
+     "circularity": 0.5266,
+     "convexity": 0.9671,
+     "solidity": 0.8095,
+     "equivalent_diameter": 3.2898
+    }
+   },
+   {
+    "track_id": 138,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 10.8284,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8574,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 141,
+    "category": "low_solidity",
+    "features": {
+     "area": 48.5,
+     "perimeter": 37.2132,
+     "bbox_w": 11,
+     "bbox_h": 11,
+     "aspect_ratio": 1.2778,
+     "circularity": 0.4401,
+     "convexity": 0.831,
+     "solidity": 0.7239,
+     "equivalent_diameter": 7.8583
+    }
+   },
+   {
+    "track_id": 142,
+    "category": "rounded",
+    "features": {
+     "area": 10.5,
+     "perimeter": 13.0711,
+     "bbox_w": 6,
+     "bbox_h": 4,
+     "aspect_ratio": 1.2,
+     "circularity": 0.7723,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.6564
+    }
+   },
+   {
+    "track_id": 143,
+    "category": "small",
+    "features": {
+     "area": 9.0,
+     "perimeter": 11.6569,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.3851
+    }
+   },
+   {
+    "track_id": 144,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 146,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 10.2426,
+     "bbox_w": 3,
+     "bbox_h": 5,
+     "aspect_ratio": 2.0,
+     "circularity": 0.539,
+     "convexity": 0.9826,
+     "solidity": 0.9,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 147,
+    "category": "small",
+    "features": {
+     "area": 6.0,
+     "perimeter": 21.3137,
+     "bbox_w": 8,
+     "bbox_h": 5,
+     "aspect_ratio": 3.0,
+     "circularity": 0.166,
+     "convexity": 0.8243,
+     "solidity": 0.4286,
+     "equivalent_diameter": 2.764
+    }
+   },
+   {
+    "track_id": 148,
+    "category": "rounded",
+    "features": {
+     "area": 15.0,
+     "perimeter": 15.6569,
+     "bbox_w": 5,
+     "bbox_h": 6,
+     "aspect_ratio": 1.25,
+     "circularity": 0.7689,
+     "convexity": 0.9886,
+     "solidity": 0.9677,
+     "equivalent_diameter": 4.3702
+    }
+   },
+   {
+    "track_id": 159,
+    "category": "normal_like",
+    "features": {
+     "area": 16.0,
+     "perimeter": 18.4853,
+     "bbox_w": 7,
+     "bbox_h": 6,
+     "aspect_ratio": 1.8421,
+     "circularity": 0.5884,
+     "convexity": 0.9676,
+     "solidity": 0.8205,
+     "equivalent_diameter": 4.5135
+    }
+   },
+   {
+    "track_id": 160,
+    "category": "small",
+    "features": {
+     "area": 7.0,
+     "perimeter": 10.8284,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.7502,
+     "convexity": 0.9835,
+     "solidity": 0.9333,
+     "equivalent_diameter": 2.9854
+    }
+   },
+   {
+    "track_id": 161,
+    "category": "rounded",
+    "features": {
+     "area": 11.5,
+     "perimeter": 13.4142,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8031,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.8265
+    }
+   },
+   {
+    "track_id": 162,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 163,
+    "category": "elongated",
+    "features": {
+     "area": 17.0,
+     "perimeter": 20.4853,
+     "bbox_w": 9,
+     "bbox_h": 4,
+     "aspect_ratio": 2.6667,
+     "circularity": 0.5091,
+     "convexity": 0.9509,
+     "solidity": 0.8718,
+     "equivalent_diameter": 4.6524
+    }
+   },
+   {
+    "track_id": 165,
+    "category": "normal_like",
+    "features": {
+     "area": 12.5,
+     "perimeter": 14.2426,
+     "bbox_w": 6,
+     "bbox_h": 4,
+     "aspect_ratio": 1.6667,
+     "circularity": 0.7744,
+     "convexity": 0.9875,
+     "solidity": 0.9615,
+     "equivalent_diameter": 3.9894
+    }
+   },
+   {
+    "track_id": 173,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 175,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 8.2426,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 177,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 10.8284,
+     "bbox_w": 3,
+     "bbox_h": 5,
+     "aspect_ratio": 2.0,
+     "circularity": 0.5359,
+     "convexity": 0.9835,
+     "solidity": 0.9091,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 178,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 10.2426,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 2.0,
+     "circularity": 0.6588,
+     "convexity": 0.9826,
+     "solidity": 0.9167,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 185,
+    "category": "rounded",
+    "features": {
+     "area": 33.0,
+     "perimeter": 22.4853,
+     "bbox_w": 7,
+     "bbox_h": 8,
+     "aspect_ratio": 1.1667,
+     "circularity": 0.8202,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 6.482
+    }
+   },
+   {
+    "track_id": 186,
+    "category": "normal_like",
+    "features": {
+     "area": 11.0,
+     "perimeter": 13.6569,
+     "bbox_w": 4,
+     "bbox_h": 6,
+     "aspect_ratio": 1.6667,
+     "circularity": 0.7411,
+     "convexity": 0.987,
+     "solidity": 0.9565,
+     "equivalent_diameter": 3.7424
+    }
+   },
+   {
+    "track_id": 187,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 8.2426,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 193,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 194,
+    "category": "elongated",
+    "features": {
+     "area": 36.0,
+     "perimeter": 30.1421,
+     "bbox_w": 12,
+     "bbox_h": 8,
+     "aspect_ratio": 2.3137,
+     "circularity": 0.4979,
+     "convexity": 0.9608,
+     "solidity": 0.8182,
+     "equivalent_diameter": 6.7703
+    }
+   },
+   {
+    "track_id": 195,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 196,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 198,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 0.9798,
+     "solidity": 0.8889,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 199,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 9.0711,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 2.5,
+     "circularity": 0.6872,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 201,
+    "category": "low_solidity",
+    "features": {
+     "area": 10.0,
+     "perimeter": 32.9706,
+     "bbox_w": 8,
+     "bbox_h": 12,
+     "aspect_ratio": 3.1111,
+     "circularity": 0.1156,
+     "convexity": 0.8586,
+     "solidity": 0.2703,
+     "equivalent_diameter": 3.5682
+    }
+   },
+   {
+    "track_id": 202,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 21.8995,
+     "bbox_w": 9,
+     "bbox_h": 5,
+     "aspect_ratio": 3.0667,
+     "circularity": 0.2489,
+     "convexity": 0.8838,
+     "solidity": 0.5758,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 206,
+    "category": "small",
+    "features": {
+     "area": 0.0,
+     "perimeter": 8.0,
+     "bbox_w": 5,
+     "bbox_h": 1,
+     "aspect_ratio": 0.0,
+     "circularity": 0.0,
+     "convexity": 1.0,
+     "solidity": 0.0,
+     "equivalent_diameter": 0.0
+    }
+   },
+   {
+    "track_id": 208,
+    "category": "rounded",
+    "features": {
+     "area": 15.0,
+     "perimeter": 14.4853,
+     "bbox_w": 6,
+     "bbox_h": 5,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8984,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 4.3702
+    }
+   },
+   {
+    "track_id": 211,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 12.2426,
+     "bbox_w": 5,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7965,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 212,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 214,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 9.4142,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7798,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 215,
+    "category": "rounded",
+    "features": {
+     "area": 15.0,
+     "perimeter": 15.6569,
+     "bbox_w": 6,
+     "bbox_h": 5,
+     "aspect_ratio": 1.25,
+     "circularity": 0.7689,
+     "convexity": 0.9772,
+     "solidity": 0.9375,
+     "equivalent_diameter": 4.3702
+    }
+   },
+   {
+    "track_id": 216,
+    "category": "small",
+    "features": {
+     "area": 4.0,
+     "perimeter": 8.8284,
+     "bbox_w": 4,
+     "bbox_h": 3,
+     "aspect_ratio": 1.5,
+     "circularity": 0.6449,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.2568
+    }
+   },
+   {
+    "track_id": 217,
+    "category": "elongated",
+    "features": {
+     "area": 13.5,
+     "perimeter": 17.0711,
+     "bbox_w": 4,
+     "bbox_h": 8,
+     "aspect_ratio": 2.4,
+     "circularity": 0.5821,
+     "convexity": 0.9815,
+     "solidity": 0.871,
+     "equivalent_diameter": 4.1459
+    }
+   },
+   {
+    "track_id": 222,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 9.6569,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.6738,
+     "convexity": 0.9816,
+     "solidity": 0.9091,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 223,
+    "category": "rounded",
+    "features": {
+     "area": 24.0,
+     "perimeter": 19.6569,
+     "bbox_w": 6,
+     "bbox_h": 7,
+     "aspect_ratio": 1.2,
+     "circularity": 0.7805,
+     "convexity": 0.9909,
+     "solidity": 0.9796,
+     "equivalent_diameter": 5.5279
+    }
+   },
+   {
+    "track_id": 225,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 226,
+    "category": "small",
+    "features": {
+     "area": 8.0,
+     "perimeter": 10.8284,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.8574,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.1915
+    }
+   },
+   {
+    "track_id": 228,
+    "category": "elongated",
+    "features": {
+     "area": 13.5,
+     "perimeter": 17.0711,
+     "bbox_w": 4,
+     "bbox_h": 8,
+     "aspect_ratio": 2.3333,
+     "circularity": 0.5821,
+     "convexity": 0.9896,
+     "solidity": 0.9643,
+     "equivalent_diameter": 4.1459
+    }
+   },
+   {
+    "track_id": 230,
+    "category": "rounded",
+    "features": {
+     "area": 29.5,
+     "perimeter": 21.0711,
+     "bbox_w": 8,
+     "bbox_h": 6,
+     "aspect_ratio": 1.4,
+     "circularity": 0.8349,
+     "convexity": 0.9915,
+     "solidity": 0.9833,
+     "equivalent_diameter": 6.1287
+    }
+   },
+   {
+    "track_id": 232,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 11.4142,
+     "bbox_w": 6,
+     "bbox_h": 2,
+     "aspect_ratio": 5.0,
+     "circularity": 0.434,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 234,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 9.4142,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.7798,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 235,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 8.2426,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 237,
+    "category": "rounded",
+    "features": {
+     "area": 35.0,
+     "perimeter": 24.1421,
+     "bbox_w": 7,
+     "bbox_h": 10,
+     "aspect_ratio": 1.0,
+     "circularity": 0.7546,
+     "convexity": 0.9674,
+     "solidity": 0.9333,
+     "equivalent_diameter": 6.6756
+    }
+   },
+   {
+    "track_id": 239,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 240,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 242,
+    "category": "small",
+    "features": {
+     "area": 5.0,
+     "perimeter": 8.8284,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.5,
+     "circularity": 0.8061,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.5231
+    }
+   },
+   {
+    "track_id": 243,
+    "category": "small",
+    "features": {
+     "area": 8.5,
+     "perimeter": 11.0711,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.25,
+     "circularity": 0.8715,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.2898
+    }
+   },
+   {
+    "track_id": 246,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 10.2426,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.6588,
+     "convexity": 0.9826,
+     "solidity": 0.9167,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 248,
+    "category": "small",
+    "features": {
+     "area": 6.5,
+     "perimeter": 10.2426,
+     "bbox_w": 4,
+     "bbox_h": 4,
+     "aspect_ratio": 1.0,
+     "circularity": 0.7786,
+     "convexity": 0.9826,
+     "solidity": 0.9286,
+     "equivalent_diameter": 2.8768
+    }
+   },
+   {
+    "track_id": 251,
+    "category": "rounded",
+    "features": {
+     "area": 30.5,
+     "perimeter": 21.8995,
+     "bbox_w": 7,
+     "bbox_h": 8,
+     "aspect_ratio": 1.1667,
+     "circularity": 0.7992,
+     "convexity": 0.9919,
+     "solidity": 0.9839,
+     "equivalent_diameter": 6.2317
+    }
+   },
+   {
+    "track_id": 253,
+    "category": "small",
+    "features": {
+     "area": 6.0,
+     "perimeter": 10.8284,
+     "bbox_w": 3,
+     "bbox_h": 5,
+     "aspect_ratio": 2.0,
+     "circularity": 0.643,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.764
+    }
+   },
+   {
+    "track_id": 254,
+    "category": "small",
+    "features": {
+     "area": 6.0,
+     "perimeter": 10.8284,
+     "bbox_w": 5,
+     "bbox_h": 3,
+     "aspect_ratio": 2.0,
+     "circularity": 0.643,
+     "convexity": 0.9835,
+     "solidity": 0.9231,
+     "equivalent_diameter": 2.764
+    }
+   },
+   {
+    "track_id": 255,
+    "category": "rounded",
+    "features": {
+     "area": 29.0,
+     "perimeter": 21.6569,
+     "bbox_w": 6,
+     "bbox_h": 8,
+     "aspect_ratio": 1.4,
+     "circularity": 0.777,
+     "convexity": 0.9753,
+     "solidity": 0.9508,
+     "equivalent_diameter": 6.0765
+    }
+   },
+   {
+    "track_id": 256,
+    "category": "small",
+    "features": {
+     "area": 4.5,
+     "perimeter": 8.2426,
+     "bbox_w": 3,
+     "bbox_h": 4,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.8323,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.3937
+    }
+   },
+   {
+    "track_id": 257,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 12.2426,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.3333,
+     "circularity": 0.7965,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 266,
+    "category": "small",
+    "features": {
+     "area": 0.0,
+     "perimeter": 6.0,
+     "bbox_w": 1,
+     "bbox_h": 4,
+     "aspect_ratio": 0.0,
+     "circularity": 0.0,
+     "convexity": 1.0,
+     "solidity": 0.0,
+     "equivalent_diameter": 0.0
+    }
+   },
+   {
+    "track_id": 267,
+    "category": "small",
+    "features": {
+     "area": 9.5,
+     "perimeter": 15.0711,
+     "bbox_w": 7,
+     "bbox_h": 4,
+     "aspect_ratio": 2.0,
+     "circularity": 0.5256,
+     "convexity": 0.9764,
+     "solidity": 0.8261,
+     "equivalent_diameter": 3.4779
+    }
+   },
+   {
+    "track_id": 270,
+    "category": "small",
+    "features": {
+     "area": 6.0,
+     "perimeter": 11.6569,
+     "bbox_w": 4,
+     "bbox_h": 5,
+     "aspect_ratio": 1.75,
+     "circularity": 0.5549,
+     "convexity": 0.9631,
+     "solidity": 0.8,
+     "equivalent_diameter": 2.764
+    }
+   },
+   {
+    "track_id": 271,
+    "category": "small",
+    "features": {
+     "area": 5.5,
+     "perimeter": 13.4142,
+     "bbox_w": 7,
+     "bbox_h": 2,
+     "aspect_ratio": 6.0,
+     "circularity": 0.3841,
+     "convexity": 1.0,
+     "solidity": 1.0,
+     "equivalent_diameter": 2.6463
+    }
+   },
+   {
+    "track_id": 272,
+    "category": "rounded",
+    "features": {
+     "area": 28.0,
+     "perimeter": 21.3137,
+     "bbox_w": 7,
+     "bbox_h": 8,
+     "aspect_ratio": 1.25,
+     "circularity": 0.7746,
+     "convexity": 0.9798,
+     "solidity": 0.9492,
+     "equivalent_diameter": 5.9708
+    }
+   },
+   {
+    "track_id": 273,
+    "category": "low_solidity",
+    "features": {
+     "area": 19.5,
+     "perimeter": 25.0711,
+     "bbox_w": 7,
+     "bbox_h": 7,
+     "aspect_ratio": 1.0,
+     "circularity": 0.3899,
+     "convexity": 0.8396,
+     "solidity": 0.6964,
+     "equivalent_diameter": 4.9828
+    }
+   }
+  ]
+ },
+ "aggregation": {
+  "count": {
+   "mean": 44.343,
+   "std": 4.947,
+   "note": "Detections per frame; frame-level counts are not unique cells."
+  },
+  "concentration": {
+   "status": "Not estimated \u2014 requires chamber depth and microscope calibration.",
+   "value": null
+  },
+  "viability": {
+   "status": "Not directly estimated from the current video modality.",
+   "value": null
+  }
+ },
+ "evaluation": {
+  "mode": "experimental_evaluation",
+  "source": "VISEM-Tracking video 11 (Thambawita et al., Scientific Data 2023), CC BY 4.0",
+  "detection": {
+   "frames_evaluated": 282,
+   "iou_threshold": 0.3,
+   "tp": 8583,
+   "fp": 4056,
+   "fn": 2307,
+   "precision": 0.6790885354854024,
+   "recall": 0.7881542699724517,
+   "f1": 0.7295677674359301,
+   "mean_iou_matched": 0.6603467137473104,
+   "average_precision": 0.6436561803739211,
+   "pr_curve": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0039,
+     0.2038
+    ],
+    [
+     0.0181,
+     0.4679
+    ],
+    [
+     0.0346,
+     0.5975
+    ],
+    [
+     0.0529,
+     0.6849
+    ],
+    [
+     0.0713,
+     0.7393
+    ],
+    [
+     0.0894,
+     0.7724
+    ],
+    [
+     0.1075,
+     0.7961
+    ],
+    [
+     0.1255,
+     0.8132
+    ],
+    [
+     0.1429,
+     0.8228
+    ],
+    [
+     0.1586,
+     0.822
+    ],
+    [
+     0.1733,
+     0.8165
+    ],
+    [
+     0.1906,
+     0.8235
+    ],
+    [
+     0.2066,
+     0.8239
+    ],
+    [
+     0.2225,
+     0.8239
+    ],
+    [
+     0.2396,
+     0.828
+    ],
+    [
+     0.256,
+     0.8295
+    ],
+    [
+     0.2714,
+     0.8278
+    ],
+    [
+     0.2884,
+     0.8307
+    ],
+    [
+     0.3035,
+     0.8281
+    ],
+    [
+     0.3206,
+     0.831
+    ],
+    [
+     0.3354,
+     0.8282
+    ],
+    [
+     0.3514,
+     0.8282
+    ],
+    [
+     0.3673,
+     0.828
+    ],
+    [
+     0.3829,
+     0.8272
+    ],
+    [
+     0.399,
+     0.8275
+    ],
+    [
+     0.4139,
+     0.8253
+    ],
+    [
+     0.431,
+     0.8277
+    ],
+    [
+     0.4472,
+     0.8281
+    ],
+    [
+     0.4638,
+     0.8293
+    ],
+    [
+     0.4797,
+     0.8291
+    ],
+    [
+     0.4956,
+     0.8289
+    ],
+    [
+     0.511,
+     0.828
+    ],
+    [
+     0.5262,
+     0.8267
+    ],
+    [
+     0.5419,
+     0.8264
+    ],
+    [
+     0.5567,
+     0.8248
+    ],
+    [
+     0.5712,
+     0.8226
+    ],
+    [
+     0.5848,
+     0.8195
+    ],
+    [
+     0.5973,
+     0.8151
+    ],
+    [
+     0.611,
+     0.8124
+    ],
+    [
+     0.6255,
+     0.8109
+    ],
+    [
+     0.639,
+     0.8082
+    ],
+    [
+     0.6529,
+     0.806
+    ],
+    [
+     0.6659,
+     0.803
+    ],
+    [
+     0.6769,
+     0.7976
+    ],
+    [
+     0.6866,
+     0.7911
+    ],
+    [
+     0.6959,
+     0.7844
+    ],
+    [
+     0.7056,
+     0.7784
+    ],
+    [
+     0.7138,
+     0.7711
+    ],
+    [
+     0.721,
+     0.763
+    ],
+    [
+     0.7277,
+     0.7547
+    ],
+    [
+     0.736,
+     0.7483
+    ],
+    [
+     0.743,
+     0.7409
+    ],
+    [
+     0.7504,
+     0.7342
+    ],
+    [
+     0.7567,
+     0.7267
+    ],
+    [
+     0.764,
+     0.7203
+    ],
+    [
+     0.7696,
+     0.7126
+    ],
+    [
+     0.7744,
+     0.7045
+    ],
+    [
+     0.7786,
+     0.6961
+    ],
+    [
+     0.7826,
+     0.6878
+    ],
+    [
+     0.7872,
+     0.6803
+    ]
+   ],
+   "count_mae": 6.280141843971631,
+   "count_rmse": 7.142669703721005,
+   "count_r2": -11.838219100056959,
+   "gt_objects": 10890,
+   "mean_gt_per_frame": 38.61702127659574,
+   "mean_pred_per_frame": 44.819148936170215
+  },
+  "motility_comparison": {
+   "gt": {
+    "total": 57,
+    "progressive": 17,
+    "non_progressive": 5,
+    "immotile": 35,
+    "motile": 22,
+    "motile_percent": 38.6,
+    "progressive_percent": 29.82,
+    "non_progressive_percent": 8.77,
+    "immotile_percent": 61.4,
+    "mean_vcl_px_s": 23.377,
+    "mean_vsl_px_s": 16.187,
+    "mean_straightness": 0.6493
+   },
+   "pipeline": {
+    "progressive_percent": 20.5,
+    "non_progressive_percent": 8.07,
+    "immotile_percent": 71.43
+   },
+   "abs_diff_pp": {
+    "progressive_percent": 9.32,
+    "non_progressive_percent": 0.7,
+    "immotile_percent": 10.03
+   },
+   "mae_pp": 6.68
+  }
+ },
+ "interpretation": {
+  "text": "[Template fallback \u2014 not LLM-generated; reason: GROQ_API_KEY not configured] The pipeline analysed 29.903 s of a 640x480 video and made 13303 head detections (~44.34 per frame), linked into 161 tracks long enough for motility analysis. By the configured heuristic thresholds, 28.57% of tracks were motile (20.5% progressive, 8.07% non-progressive) and 71.43% immotile; mean VSL was 10.517 px/s (uncalibrated). Against expert annotations on 282 frames, detection precision was 0.68, recall 0.79 and F1 0.73 (IoU \u2265 0.3). This interpretation is generated from a research prototype and should not be considered a clinical diagnosis.",
+  "source": "fallback",
+  "model": null,
+  "reason": "GROQ_API_KEY not configured"
+ },
+ "report": null,
+ "_total_time_s": 5.64,
+ "_figure_names": [
+  [
+   "pipe_00.png",
+   "Preprocessing preview (grayscale + CLAHE)"
+  ],
+  [
+   "pipe_01.png",
+   "Detection overlay (yellow = detector, blue = expert annotation)"
+  ],
+  [
+   "pipe_02.png",
+   "Trajectories (green = progressive, orange = non-progressive, red = immotile)"
+  ],
+  [
+   "pipe_03.png",
+   "Motility distribution"
+  ],
+  [
+   "pipe_04.png",
+   "Curvilinear velocity (VCL) distribution"
+  ],
+  [
+   "pipe_05.png",
+   "Morphology categories"
+  ],
+  [
+   "pipe_06.png",
+   "Detections per frame"
+  ],
+  [
+   "pipe_07.png",
+   "Precision\u2013recall curve vs. ground truth"
+  ]
+ ],
+ "frames": {
+  "sampled": 300,
+  "sampling_fps": 10.0,
+  "start_s": 0.0,
+  "window_s": 29.903
+ },
+ "detection_per_frame": [
+  48,
+  55,
+  51,
+  53,
+  52,
+  52,
+  50,
+  49,
+  54,
+  53,
+  54,
+  52,
+  49,
+  50,
+  53,
+  52,
+  50,
+  47,
+  47,
+  49,
+  51,
+  49,
+  48,
+  51,
+  52,
+  50,
+  49,
+  50,
+  47,
+  48,
+  49,
+  50,
+  51,
+  50,
+  51,
+  50,
+  49,
+  47,
+  48,
+  46,
+  47,
+  49,
+  44,
+  48,
+  47,
+  47,
+  46,
+  50,
+  48,
+  48,
+  51,
+  50,
+  50,
+  48,
+  48,
+  48,
+  48,
+  50,
+  52,
+  52,
+  51,
+  53,
+  50,
+  50,
+  50,
+  47,
+  47,
+  47,
+  46,
+  46,
+  50,
+  51,
+  54,
+  54,
+  55,
+  53,
+  54,
+  52,
+  47,
+  48,
+  49,
+  47,
+  48,
+  49,
+  47,
+  50,
+  49,
+  50,
+  48,
+  47,
+  48,
+  47,
+  46,
+  50,
+  49,
+  49,
+  51,
+  48,
+  48,
+  46,
+  47,
+  46,
+  50,
+  50,
+  49,
+  46,
+  46,
+  45,
+  45,
+  46,
+  46,
+  46,
+  47,
+  47,
+  46,
+  46,
+  47,
+  49,
+  50,
+  50,
+  48,
+  49,
+  48,
+  47,
+  47,
+  46,
+  46,
+  48,
+  49,
+  47,
+  44,
+  42,
+  41,
+  49,
+  47,
+  47,
+  47,
+  46,
+  45,
+  45,
+  44,
+  46,
+  46,
+  44,
+  43,
+  46,
+  45,
+  46,
+  44,
+  45,
+  41,
+  44,
+  43,
+  43,
+  44,
+  43,
+  44,
+  42,
+  41,
+  42,
+  44,
+  42,
+  38,
+  39,
+  41,
+  41,
+  41,
+  41,
+  42,
+  41,
+  43,
+  41,
+  38,
+  42,
+  44,
+  43,
+  42,
+  43,
+  46,
+  46,
+  45,
+  44,
+  43,
+  42,
+  44,
+  44,
+  45,
+  45,
+  41,
+  42,
+  43,
+  42,
+  40,
+  42,
+  41,
+  41,
+  41,
+  44,
+  43,
+  43,
+  44,
+  43,
+  45,
+  41,
+  43,
+  41,
+  40,
+  42,
+  43,
+  43,
+  43,
+  44,
+  43,
+  42,
+  40,
+  40,
+  41,
+  39,
+  42,
+  42,
+  43,
+  41,
+  45,
+  44,
+  44,
+  43,
+  42,
+  40,
+  40,
+  42,
+  41,
+  41,
+  41,
+  41,
+  40,
+  38,
+  39,
+  39,
+  39,
+  38,
+  39,
+  39,
+  42,
+  43,
+  41,
+  38,
+  41,
+  41,
+  38,
+  38,
+  39,
+  41,
+  38,
+  39,
+  36,
+  36,
+  36,
+  35,
+  36,
+  37,
+  35,
+  35,
+  35,
+  36,
+  37,
+  38,
+  38,
+  37,
+  37,
+  39,
+  39,
+  39,
+  38,
+  36,
+  38,
+  37,
+  37,
+  36,
+  37,
+  38,
+  37,
+  36,
+  35,
+  36,
+  37,
+  38,
+  37,
+  37,
+  37,
+  38,
+  36,
+  38,
+  36,
+  36,
+  38,
+  38,
+  37,
+  38,
+  36,
+  36
+ ]
+}

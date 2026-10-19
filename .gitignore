@@ -42,6 +42,9 @@ Thumbs.db
 # Logs
 *.log
 
+# Office lock files (created while a document is open in Word)
+~$*
+
 # Coverage / test
 .coverage
 htmlcov/
