@@ -1,4 +1,4 @@
-"""Full-page diagrams for the report: aerial isometric project architecture and a swimlane activity (data-flow) diagram.
+"""Full-page diagrams for the report: layered project architecture and a swimlane activity (data-flow) diagram.
 
 Usage: python scripts/report/make_diagrams.py [assets_dir]      (default docs/report_assets)
 Numbers shown in the data-flow diagram are read from result.json in the same folder.
@@ -12,11 +12,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon  # noqa: E402
-from matplotlib.patches import PathPatch  # noqa: E402
-from matplotlib.font_manager import FontProperties  # noqa: E402
-from matplotlib.textpath import TextPath  # noqa: E402
-from matplotlib.transforms import Affine2D  # noqa: E402
+from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "report_assets"
@@ -57,225 +53,162 @@ def save(fig, name):
     plt.close(fig)
 
 
-# ------------------------------------------------------------------ architecture (aerial isometric)
-C30 = 0.8660254
-INK = "white"
-SANS = FontProperties(family="Arial", weight="bold")
-CELL, BLOCK = 6.5, 5.2  # plan grid: one component per cell, block footprint inside it
+# ------------------------------------------------------------------ architecture (presentation style)
+SANS, MONO = "Segoe UI", "Consolas"
+NAVY, MUTED, LINE = "#1b2a41", "#5c677d", "#495057"
+ACC = {"clients": "#3b5bdb", "ui": "#7048e8", "orch": "#e8590c", "svc": "#2f9e44",
+       "data": "#0c8599", "ext": "#c2255c", "out": "#f08c00", "ops": "#495057"}
+AH = 126  # architecture canvas height (figure 7.0 x 8.82 in, same unit size as the other diagrams)
 
 
-class Iso:
-    """True isometric projection onto the page; draw order = painter's order (back to front)."""
+def tint(color, a):
+    """Blend `color` with white; a = 1 keeps the colour, a = 0 gives white."""
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % tuple(round(255 - (255 - c) * a) for c in (r, g, b))
 
-    def __init__(self, ax, u0, v0):
-        self.ax, self.u0, self.v0, self.z = ax, u0, v0, 10.0
 
-    def p(self, x, y, z=0.0):
-        return self.u0 + (x - y) * C30, self.v0 - (x + y) * 0.5 + z
+def t(ax, x, y, s, size, color=NAVY, weight="normal", ha="left", family=SANS, rot=0, z=6, style="normal"):
+    ax.text(x, y, s, fontsize=size, color=color, fontweight=weight, ha=ha, va="center", family=family,
+            rotation=rot, zorder=z, fontstyle=style, linespacing=1.2)
 
-    def next(self):
-        self.z += 1.0
-        return self.z
 
-    def face(self, pts, z, fc="black", ec="none", lw=0.0):
-        self.ax.add_patch(Polygon([self.p(*q) for q in pts], closed=True, fc=fc, ec=ec, lw=lw, zorder=z))
+def container(ax, x, y, w, h, key, label, side=True):
+    c = ACC[key]
+    rbox(ax, x, y, w, h, tint(c, 0.06), tint(c, 0.45), lw=0.8, r=1.4, z=1)
+    if side:  # coloured spine with the layer name
+        rbox(ax, x, y, 5.4, h, c, r=1.4, z=2)
+        ax.add_patch(Rectangle((x + 3.0, y), 2.4, h, fc=c, ec="none", zorder=2))
+        t(ax, x + 2.7, y + h / 2, label, 7.0, "white", "bold", ha="center", rot=90, z=3)
+    else:  # narrow side panels get a header bar instead
+        rbox(ax, x, y + h - 4.4, w, 4.4, c, r=1.4, z=2)
+        ax.add_patch(Rectangle((x, y + h - 4.4), w, 2.2, fc=c, ec="none", zorder=2))
+        t(ax, x + w / 2, y + h - 2.2, label, 7.0, "white", "bold", ha="center", z=3)
 
-    def line(self, a, b, z, lw=0.22, alpha=0.55):
-        (u1, v1), (u2, v2) = self.p(*a), self.p(*b)
-        self.ax.plot([u1, u2], [v1, v2], color=INK, lw=lw, alpha=alpha, zorder=z, solid_capstyle="butt")
 
-    def prism(self, x0, y0, z0, dx, dy, dz, grid=(1.3, 1.0), top_grid=None, glass=None, parapet=False):
-        """Box with visible top, front-left (y = y1) and front-right (x = x1) faces, tiled like a facade."""
-        z = self.next()
-        x1, y1, z1 = x0 + dx, y0 + dy, z0 + dz
-        left = [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)]
-        right = [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)]
-        top = [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
-        self.face(left, z, "#060606")
-        self.face(right, z, "#141414")
-        self.face(top, z, "black")
-        sx, sz = grid
-        k = x0 + sx
-        while k < x1 - 1e-6:
-            self.line((k, y1, z0), (k, y1, z1), z + 0.1)
-            k += sx
-        k = y0 + sx
-        while k < y1 - 1e-6:
-            self.line((x1, k, z0), (x1, k, z1), z + 0.1)
-            k += sx
-        k = z0 + sz
-        while k < z1 - 1e-6:
-            self.line((x0, y1, k), (x1, y1, k), z + 0.1)
-            self.line((x1, y0, k), (x1, y1, k), z + 0.1)
-            k += sz
-        if top_grid:
-            k = x0 + top_grid
-            while k < x1 - 1e-6:
-                self.line((k, y0, z1), (k, y1, z1), z + 0.1, 0.18, 0.28)
-                k += top_grid
-            k = y0 + top_grid
-            while k < y1 - 1e-6:
-                self.line((x0, k, z1), (x1, k, z1), z + 0.1, 0.18, 0.28)
-                k += top_grid
-        for fx0, fx1, fz0, fz1 in glass or []:  # bright glazing panels on the front-left face
-            self.face([(x0 + fx0 * dx, y1, z0 + fz0 * dz), (x0 + fx1 * dx, y1, z0 + fz0 * dz),
-                       (x0 + fx1 * dx, y1, z0 + fz1 * dz), (x0 + fx0 * dx, y1, z0 + fz1 * dz)], z + 0.15, "white")
-        for poly in (left, right, top):
-            self.face(poly, z + 0.2, "none", INK, 0.7)
-        if parapet:
-            i = 0.45
-            self.face([(x0 + i, y0 + i, z1), (x1 - i, y0 + i, z1), (x1 - i, y1 - i, z1), (x0 + i, y1 - i, z1)],
-                      z + 0.2, "none", INK, 0.35)
-        return z + 0.3
+def card(ax, x, y, w, h, title, desc, key, mono=False, ts=7.0, ds=5.9):
+    rbox(ax, x + 0.3, y - 0.3, w, h, "black", r=0.8, z=3, alpha=0.07)
+    rbox(ax, x, y, w, h, "white", "#ced4da", lw=0.6, r=0.8, z=4)
+    rbox(ax, x, y, 1.0, h, ACC[key], r=0.5, z=5)
+    fam = MONO if mono else SANS
+    if not desc:
+        t(ax, x + 2.2, y + h / 2, title, ts, NAVY, "bold", family=fam)
+    elif "\n" in desc:
+        t(ax, x + 2.2, y + h - 1.75, title, ts, NAVY, "bold", family=fam)
+        t(ax, x + 2.2, y + (h - 2.9) / 2, desc, ds, MUTED)
+    else:
+        t(ax, x + 2.2, y + h * 0.66, title, ts, NAVY, "bold", family=fam)
+        t(ax, x + 2.2, y + h * 0.30, desc, ds, MUTED)
 
-    def roof_label(self, x0, y0, z1, num, name, zo):
-        cu, cv = self.p(x0 + BLOCK / 2, y0 + BLOCK / 2, z1)
-        self.ax.add_patch(Circle((cu, cv + 1.05), 0.88, fc="white", ec="none", zorder=zo))
-        self.ax.text(cu, cv + 1.02, str(num), fontsize=5.2, color="black", fontweight="bold", ha="center",
-                     va="center", zorder=zo + 0.05, family="Arial")
-        size = 5.1 if len(name) <= 7 else max(4.2, 5.1 - 0.3 * (len(name) - 7))  # keep long names on the roof
-        self.ax.text(cu, cv - 0.85, name, fontsize=size, color=INK, ha="center", va="center", zorder=zo + 0.05,
-                     family="Arial")
 
-    def sign(self, s, plane, origin, length, h, zo, max_h=None):
-        """Text painted on a vertical face. plane 'x': runs along +x on a face y = const;
-        plane '-y': runs along -y on a face x = const. origin = (x, y, z) of the text's lower-left corner."""
-        tp = TextPath((0, 0), s, size=1, prop=SANS)
-        ext = tp.get_extents()
-        h = min(h, length / ext.width) if ext.width else h
-        x, y, z = origin
-        a, b = self.p(x, y, z)
-        if plane == "x":
-            m = [[h * C30, 0, a], [-h * 0.5, h, b], [0, 0, 1]]
-        else:
-            m = [[h * C30, 0, a], [h * 0.5, h, b], [0, 0, 1]]
-        path = Affine2D(m).transform_path(tp)
-        self.ax.add_patch(PathPatch(path, fc=INK, ec="none", zorder=zo))
+def flow(ax, pts, label=None, at=None, ha="left", dashed=False):
+    arrow(ax, pts, LINE, 1.1, "--" if dashed else "-", 9, z=8)
+    if label:
+        t(ax, at[0], at[1], label, 5.9, MUTED, ha=ha, z=8, style="italic")
 
 
 def architecture():
-    fig, ax = canvas()
-    fig.patch.set_facecolor("black")
-    ax.set_facecolor("black")
-    ax.add_patch(plt.Rectangle((0, 0), W, H, fc="black", zorder=0))
-    ax.text(50, 136.6, "P R O J E C T    A R C H I T E C T U R E", fontsize=14, color=INK, fontweight="bold",
-            ha="center", va="center", family="Arial")
-    ax.text(50, 132.6, "Computational Framework for Automated Semen Analysis and Clinical Report Generation",
-            fontsize=7.6, color="#bdbdbd", ha="center", va="center", style="italic", family="Arial")
-    iso = Iso(ax, 56.5, 110.0)
+    fig, ax = plt.subplots(figsize=(7.0, 8.82))
+    fig.subplots_adjust(0, 0, 1, 1)
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, AH)
+    ax.axis("off")
+    t(ax, 50, 123.0, "System Architecture", 15.5, NAVY, "bold", ha="center")
+    t(ax, 50, 119.6, "Computational Framework for Automated Semen Analysis and Clinical Report Generation", 8.0,
+      MUTED, ha="center")
 
-    # terraces: (sign, plinth x-range, y start, rows, top z, block height, rows of component names)
-    terraces = [
-        ("L1  USERS AND CLIENTS", (9.75, 29.25), 0.0, 18, 3.5,
-         [(0, ["Researcher", "Developer", "Reader"])]),
-        ("L2  PRESENTATION  ·  STREAMLIT 4–9  ·  FASTAPI 10–15", (0.0, 39.0), 9.0, 15, 3.0,
-         [(0, ["Sidebar", "Input", "Live run", "/videos", "/analysis", "/reports"]),
-          (0, ["Results", "Download", "History", "Jobs", "Swagger", "Errors"])]),
-        ("L3  ORCHESTRATION  ·  pipeline.py", (0.0, 39.0), 24.5, 12, 3.0,
-         [(0.5, ["Config", "Stages", "Progress", "Isolation", "Settings"])]),
-        ("L4  ANALYSIS SERVICES  ·  backend/app/services", (0.0, 39.0), 33.5, 9, 3.0,
-         [(0, ["video", "preproc", "detection", "tracking", "motility", "morph"]),
-          (0, ["metrics", "visual", "llm", "reporting", "persist", "storage"])]),
-        ("L5  DATA AND MODELS", (0.0, 39.0), 49.0, 6, 2.6,
-         [(0.5, ["Schemas", "Models", "SQLite", "Files", "Sample"])]),
-        ("L6  EXTERNAL LIBRARIES AND SERVICES", (0.0, 39.0), 58.0, 3, 2.6,
-         [(0, ["OpenCV", "NumPy", "Matplotlib", "ReportLab", "httpx", "Groq"])]),
-    ]
-    # L2 numbering: Streamlit 4–9 then FastAPI 10–15, laid out as 3 + 3 columns over two rows
-    l2_numbers = [[4, 5, 6, 10, 11, 12], [7, 8, 9, 13, 14, 15]]
-    num = 1
-    for li, (label, (xa, xb), y0, ztop, hb, rows) in enumerate(terraces):
-        depth = len(rows) * CELL
-        zo = iso.prism(xa, y0, 0, xb - xa, depth, ztop, grid=(1.3, 1.0), top_grid=1.3)
-        iso.sign(label, "x", (xa + 0.9, y0 + depth, ztop - 2.55), xb - xa - 1.8, 1.55, zo)
-        for ri, (offset, names) in enumerate(rows):
-            ry = y0 + ri * CELL
-            glass = [(0.12, 0.38, 0.15, 0.85), (0.62, 0.88, 0.15, 0.85)] if li == 2 else None
-            for i, name in enumerate(names):
-                bx = xa + (offset + i) * CELL + (CELL - BLOCK) / 2
-                by = ry + (CELL - BLOCK) / 2
-                z = iso.prism(bx, by, ztop, BLOCK, BLOCK, hb, grid=(0.65, 0.75), glass=glass, parapet=True)
-                n = l2_numbers[ri][i] if li == 1 else num
-                iso.roof_label(bx, by, ztop + hb, n, name, z)
-                num = max(num, n + 1)
-        if li == 1:  # divider between the Streamlit and FastAPI halves
-            iso.line((3 * CELL, y0, ztop), (3 * CELL, y0 + depth, ztop), zo + 0.05, 0.9, 0.9)
+    # clients
+    container(ax, 2.5, 107.5, 73.5, 9.0, "clients", "CLIENTS")
+    for i, (a, b) in enumerate([("Researcher", "web browser, no coding"), ("API client", "HTTP + JSON requests"),
+                                ("Report reader", "guide or reviewer, PDF")]):
+        card(ax, 9.0 + i * 22.3, 109.0, 20.9, 6.0, a, b, "clients")
 
-    # Outputs pavilion (front right): five blocks along y on a low plinth
-    zo = iso.prism(44.0, 34.0, 0, CELL, 5 * CELL, 2.0, grid=(1.3, 1.0), top_grid=1.3)
-    iso.sign("O  OUTPUTS", "-y", (44.0 + CELL, 34.0 + 5 * CELL - 0.8, 0.3), 5 * CELL - 1.6, 1.4, zo)
-    for i, name in enumerate(["PDF", "JSON", "CSV", "PNG", "History"]):
-        bx, by = 44.0 + (CELL - BLOCK) / 2, 34.0 + i * CELL + (CELL - BLOCK) / 2
-        z = iso.prism(bx, by, 2.0, BLOCK, BLOCK, 2.6, grid=(0.65, 0.75), parapet=True)
-        iso.roof_label(bx, by, 4.6, 49 + i, name, z)
+    # interfaces
+    container(ax, 2.5, 80.0, 73.5, 24.5, "ui", "INTERFACES")
+    panels = [(9.0, "Streamlit web app", "streamlit_app.py", False, [
+        ("Sidebar settings", "fps, frames, thresholds"), ("Input & metadata", "sample or upload"),
+        ("Live stage table", "progress of 11 stages"), ("Result tabs", "7 tabs of results"),
+        ("Downloads", "PDF · JSON · CSV"), ("Session history", "earlier runs")]),
+        (42.25, "FastAPI REST backend", "backend/app/main.py", True, [
+        ("/api/videos", "upload and validate"), ("/api/analysis", "create, status, results"),
+        ("/api/reports", "generate, PDF, CSV"), ("jobs.py", "background pipeline"),
+        ("/docs", "Swagger UI explorer"), ("ApiError", "JSON error codes")])]
+    for px, name, src, mono, items in panels:
+        rbox(ax, px + 0.3, 81.2, 32.25, 21.8, "black", r=1.0, z=3, alpha=0.06)
+        rbox(ax, px, 81.5, 32.25, 21.8, "white", tint(ACC["ui"], 0.45), lw=0.7, r=1.0, z=3)
+        t(ax, px + 1.4, 101.0, name, 7.6, NAVY, "bold")
+        t(ax, px + 31.0, 101.0, src, 6.0, MUTED, ha="right", family=MONO)
+        for k, (a, b) in enumerate(items):
+            card(ax, px + 1.0 + (k % 2) * 15.6, 93.2 - (k // 2) * 5.6, 14.6, 5.0, a, b, "ui", mono=mono and k != 3,
+                 ts=6.6, ds=5.6)
 
-    # DevOps tower (back right): five stacked floors on a base, each floor one component
-    tx, ty, tw = 42.0, 2.0, 9.0
-    zo = iso.prism(tx - 0.6, ty - 0.6, 0, tw + 1.2, tw + 1.2, 1.5, grid=(1.3, 0.75))
-    for i, name in enumerate(["GitHub repo", "Actions CI", "74 tests", "Cloud", "Secrets"]):
-        z0 = 1.5 + i * 6.4
-        zf = iso.prism(tx, ty, z0, tw, tw, 6.4, grid=(0.75, 0.8), glass=[(0.06, 0.94, 0.62, 0.8)],
-                       parapet=(i == 4))
-        iso.sign(f"{44 + i}  {name.upper()}", "x", (tx + 0.6, ty + tw, z0 + 1.0), tw - 1.2, 1.25, zf)
-    tu, tv = iso.p(tx + tw / 2, ty + tw / 2, 1.5 + 5 * 6.4)
-    ax.text(tu, tv + 4.2, "D   DEVOPS", fontsize=8, color=INK, fontweight="bold", ha="center", family="Arial",
-            zorder=200)
+    # orchestrator with the 11-stage pipeline strip
+    container(ax, 2.5, 59.0, 95.0, 18.0, "orch", "ORCHESTRATOR")
+    t(ax, 9.2, 74.6, "pipeline.py  ·  run_analysis()", 6.6, NAVY, "bold", family=MONO)
+    t(ax, 96.4, 74.6, "every stage ends completed, warning, skipped or failed", 5.9, MUTED, ha="right",
+      style="italic")
+    stages = ["Ingest", "Sample", "Preprocess", "Detect", "Track", "Motility", "Morphology", "Evaluate",
+              "Visualise", "Interpret", "Report"]
+    orange = ACC["orch"]
+    for i, s in enumerate(stages):
+        x, y, w, h, tip = 9.0 + i * 7.9, 66.4, 8.6, 6.2, 1.5
+        pts = [(x, y), (x + w - tip, y), (x + w, y + h / 2), (x + w - tip, y + h), (x, y + h)]
+        if i:
+            pts.append((x + tip, y + h / 2))
+        ax.add_patch(Polygon(pts, closed=True, fc=tint(orange, 0.13 if i % 2 else 0.24), ec=orange, lw=0.7, zorder=4))
+        cx = x + (w + (tip if i else 0)) / 2 - tip / 2
+        t(ax, cx, y + 4.3, str(i + 1), 7.0, orange, "bold", ha="center")
+        t(ax, cx, y + 1.9, s, 5.5 if len(s) < 10 else 5.0, NAVY, "bold", ha="center")
+    for k, (a, b) in enumerate([("AnalysisConfig", "fps, frames, thresholds"), ("Stage records", "status, time, message"),
+                                ("Progress callback", "drives the live table"), ("Failure isolation", "failed → rest skipped"),
+                                ("Settings", "config.py · .env · secrets")]):
+        card(ax, 9.0 + k * 17.7, 60.3, 16.5, 4.9, a, b, "orch", ts=6.5, ds=5.6)
 
-    # drawing caption and north arrow, as on an architectural sheet
-    ax.add_patch(Polygon([(88.0, 66.0), (91.5, 58.0), (89.4, 59.6), (88.4, 55.8)], closed=True, fc="none",
-                         ec=INK, lw=0.9, zorder=200))
-    ax.add_patch(Polygon([(88.0, 66.0), (89.4, 59.6), (91.5, 58.0)], closed=True, fc=INK, ec=INK, lw=0.6, zorder=200))
-    ax.text(98.5, 51.4, "AERIAL  ISOMETRIC  FROM  SOUTHEAST", fontsize=6.6, color=INK, ha="right",
-            family="Arial", zorder=200)
+    # analysis services
+    container(ax, 2.5, 30.5, 73.5, 26.0, "svc", "ANALYSIS SERVICES")
+    services = [("video.py", "validate, metadata\nstreaming sampler"), ("preprocessing.py", "grey, blur, CLAHE\nnormalise, MOG2"),
+                ("detection.py", "top-hat detector\nYOLO plug-in slot"), ("tracking.py", "nearest centroid\nVCL · VSL · STR"),
+                ("motility.py", "3 motility classes\nexplicit thresholds"), ("morphology.py", "area, aspect ratio\ncircularity, solidity"),
+                ("metrics.py", "P · R · F1 · IoU · AP\nMAE · RMSE · R²"), ("visualization.py", "overlays and charts\nrendered to PNG"),
+                ("llm.py", "Groq interpretation\ntemplate fallback"), ("reporting.py", "14-section report\nPDF · JSON · CSV"),
+                ("persistence.py", "SQLModel tables\nsave and load runs"), ("storage.py", "safe file names\nupload folders")]
+    for k, (a, b) in enumerate(services):
+        card(ax, 9.0 + (k % 4) * 16.675, 47.6 - (k // 4) * 8.1, 15.475, 7.3, a, b, "svc", mono=True, ts=6.5, ds=5.7)
 
-    # key: every numbered block with what it does
-    ax.plot([2, 98], [48.6, 48.6], color=INK, lw=0.6)
-    ax.text(2, 46.6, "KEY", fontsize=7.4, color=INK, fontweight="bold", family="Arial", va="center")
-    cols = [
-        [("L1  USERS AND CLIENTS", None), (1, "Researcher / lab user — browser, no coding"),
-         (2, "Developer / other system — HTTP + JSON"), (3, "Report reader — guide, reviewer (PDF)"),
-         ("L2  STREAMLIT APP  (streamlit_app.py)", None), (4, "Sidebar — fps, frames, start, thresholds"),
-         (5, "Input & metadata — sample or upload ≤ 200 MB"), (6, "Live run — progress bar + 11-row stage table"),
-         (7, "Result tabs (7) — detection … evaluation"), (8, "Downloads — PDF · JSON · CSV"),
-         (9, "Session history — earlier runs"), ("L2  FASTAPI BACKEND  (main.py)", None),
-         (10, "/api/videos — upload, validate, metadata"), (11, "/api/analysis — create, status, results"),
-         (12, "/api/reports — generate, interpret, PDF/CSV"), (13, "Background jobs — utils/jobs.py"),
-         (14, "Swagger UI /docs — interactive API docs"), (15, "Error handling — ApiError → JSON code"),
-         ("D  DEVOPS", None), (44, "GitHub repo — branches + pull requests"),
-         (45, "GitHub Actions — ruff lint + full test run"), (46, "74 pytest tests — schemas, services, API, UI"),
-         (47, "Streamlit Community Cloud — Python 3.12"), (48, "Secrets — .env / st.secrets, never committed")],
-        [("L3  ORCHESTRATION  (pipeline.py)", None), (16, "AnalysisConfig — fps, frames, thresholds"),
-         (17, "11 stage records — status, timing, message"), (18, "Progress callback — live stage table"),
-         (19, "Failure isolation — failed → rest skipped"), (20, "Settings — config.py · .env · st.secrets"),
-         ("L4  ANALYSIS SERVICES  (services/)", None), (21, "video.py — validate, metadata, sampler"),
-         (22, "preprocessing.py — grey, blur, CLAHE, MOG2"), (23, "detection.py — top-hat detector + YOLO slot"),
-         (24, "tracking.py — centroid tracker, VCL, VSL"), (25, "motility.py — prog. / non-prog. / immotile"),
-         (26, "morphology.py — area, AR, circularity"), (27, "metrics.py — P, R, F1, IoU, AP, MAE"),
-         (28, "visualization.py — overlays, charts (PNG)"), (29, "llm.py — Groq client + template fallback"),
-         (30, "reporting.py — 14 sections → PDF/JSON/CSV"), (31, "persistence.py — SQLModel tables"),
-         (32, "storage.py — safe names, upload folders")],
-        [("L5  DATA AND MODELS", None), (33, "Pydantic schemas — video, analysis, report"),
-         (34, "Domain models — 10 typed, source-tagged"), (35, "SQLite — Video · Analysis · Stage · Report"),
-         (36, "File storage — data/uploads, frames, cache"), (37, "Bundled sample — VISEM-Tracking 11 + GT"),
-         ("L6  EXTERNAL LIBRARIES AND SERVICES", None), (38, "OpenCV — decode, filter, contours"),
-         (39, "NumPy · pandas — arrays and tables"), (40, "Matplotlib — charts and overlays"),
-         (41, "ReportLab — PDF layout"), (42, "httpx — HTTP client for the LLM"),
-         (43, "Groq LLM API — openai/gpt-oss-20b"), ("O  OUTPUTS", None),
-         (49, "PDF report — 14 sections + figures"), (50, "JSON report — full machine-readable result"),
-         (51, "CSV export — rows with source labels"), (52, "PNG figures — 8 overlays and charts"),
-         (53, "History — analyses stored in SQLite")],
-    ]
-    for ci, col in enumerate(cols):
-        x, y = 2 + ci * 32.6, 43.4
-        for num_or_head, txt in col:
-            if txt is None:
-                ax.text(x, y, num_or_head, fontsize=6.0, color=INK, fontweight="bold", family="Arial", va="center")
-            else:
-                ax.add_patch(Circle((x + 0.9, y), 0.82, fc="white", ec="none"))
-                ax.text(x + 0.9, y - 0.02, str(num_or_head), fontsize=4.6, color="black", fontweight="bold",
-                        ha="center", va="center", family="Arial")
-                ax.text(x + 2.4, y, txt, fontsize=5.5, color="#d9d9d9", family="Arial", va="center")
-            y -= 1.75
+    # outputs and devops side panels
+    container(ax, 78.0, 30.5, 19.5, 26.0, "out", "OUTPUTS", side=False)
+    for k, a in enumerate(["PDF report", "JSON report", "CSV export", "PNG figures (8)", "Analysis history"]):
+        card(ax, 79.0, 47.6 - k * 4.15, 17.5, 3.6, a, None, "out", ts=6.4)
+    container(ax, 78.0, 80.0, 19.5, 36.5, "ops", "DEVOPS", side=False)
+    for k, (a, b) in enumerate([("GitHub", "branches + pull requests"), ("Actions CI", "ruff + full test run"),
+                                ("74 pytest tests", "schemas · API · UI"), ("Streamlit Cloud", "Python 3.12 deploy"),
+                                ("Secrets", ".env · st.secrets")]):
+        card(ax, 79.0, 105.5 - k * 6.2, 17.5, 5.4, a, b, "ops", ts=6.4, ds=5.6)
+
+    # data and external services
+    container(ax, 2.5, 2.5, 46.5, 25.5, "data", "DATA & STORAGE")
+    data = [("Pydantic schemas", "request / response"), ("Domain models", "10 typed models"),
+            ("SQLite database", "Video · Analysis · Stage · Report"), ("File storage", "uploads, frames, cache"),
+            ("Bundled sample", "VISEM-Tracking video 11 + expert annotations")]
+    for k, (a, b) in enumerate(data):
+        w = 39.0 if k == 4 else 18.9
+        card(ax, 9.0 + (k % 2) * 20.1, 20.0 - (k // 2) * 7.6, w, 6.4, a, b, "data", ts=6.6, ds=5.7)
+    container(ax, 51.0, 2.5, 46.5, 25.5, "ext", "EXTERNAL SERVICES")
+    ext = [("OpenCV", "video decode, filters"), ("NumPy · pandas", "arrays and tables"), ("Matplotlib", "charts and overlays"),
+           ("ReportLab", "PDF layout"), ("httpx", "HTTP client"), ("Groq LLM API", "openai/gpt-oss-20b")]
+    for k, (a, b) in enumerate(ext):
+        card(ax, 57.5 + (k % 2) * 20.1, 20.0 - (k // 2) * 7.6, 18.9, 6.4, a, b, "ext", ts=6.6, ds=5.7)
+
+    # flows
+    flow(ax, [(19.5, 109.0), (19.5, 103.3)], "browser", (20.4, 106.0))
+    flow(ax, [(41.7, 109.0), (41.7, 106.0), (58.4, 106.0), (58.4, 103.3)], "HTTP · JSON", (42.6, 107.2))
+    flow(ax, [(25.1, 81.5), (25.1, 77.0)])
+    flow(ax, [(58.4, 81.5), (58.4, 77.0)])
+    t(ax, 41.75, 78.5, "run_analysis(config, ground truth, interpreter)", 5.8, MUTED, ha="center", family=MONO, z=8)
+    flow(ax, [(42.0, 59.0), (42.0, 56.5)], "calls one service per stage", (43.0, 57.75))
+    flow(ax, [(75.95, 43.6), (78.0, 43.6)])
+    flow(ax, [(25.75, 30.5), (25.75, 28.0)], "read / write", (26.7, 29.25))
+    flow(ax, [(66.0, 30.5), (66.0, 28.0)], "library and API calls", (67.0, 29.25))
+    flow(ax, [(78.0, 92.0), (76.0, 92.0)], dashed=True)
     save(fig, "arch_full.png")
 
 
