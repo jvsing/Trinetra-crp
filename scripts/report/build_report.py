@@ -373,7 +373,7 @@ new_section("decimal", 1)
 # The two full-page diagrams open the main text: a section break already starts a fresh page here,
 # so they never leave a half-empty page behind them (Word cannot float a full-page picture).
 H1("SYSTEM OVERVIEW", center=True)
-FIG("arch_full.png", "Detailed project architecture: layers, components, data stores, DevOps and outputs", 6.3, max_h=7.95)
+FIG("arch_full.png", "Aerial isometric view of the project architecture: layers as terraces, 53 numbered components and key", 6.3, max_h=7.95)
 FIG("dataflow.png", "Data flow of one analysis as an activity diagram with swimlanes", 6.3, max_h=8.45)
 H1("1. INTRODUCTION")
 H2("1.1 Background and Motivation")
@@ -403,15 +403,17 @@ P("The purpose of the project was not to replace a clinical laboratory. It was t
 P("A second purpose was learning. Building the pipeline forced us to understand video decoding, image filtering, "
   "object tracking, kinematic measurements, evaluation metrics such as precision, recall and intersection over union, "
   "and the practical side of software engineering: databases, REST APIs, automated tests and continuous integration.")
-P("Figure 1, on the first page of the main text, gives a one-page picture of the whole project. It is drawn in six layers. At the top are the people "
-  "who use the system: a researcher working in the browser, another program talking to the REST API, and the "
-  "reader of the final report. Below them, the presentation layer holds the two front doors, the Streamlit app and "
-  "the FastAPI backend, with the main screens and endpoints of each. Both call the same orchestrator, which owns "
-  "the analysis settings, the eleven stage records and the rule that one failed stage stops the rest. The fourth "
-  "layer lists the twelve service modules that do the real work, and the last two layers show where data is kept "
-  "(schemas, models, the SQLite database, upload folders and the bundled sample) and which outside libraries and "
-  "services are used. On the right, the DevOps column shows how the code is tested and deployed, and the outputs "
-  "column lists everything the system produces.")
+P("Figure 1, on the first page of the main text, gives a one-page picture of the whole project, drawn as an aerial "
+  "isometric view of a terraced building. Each terrace is one layer of the system and carries its name on its wall. "
+  "The highest terrace at the back (L1) holds the people who use the system: a researcher in the browser, another "
+  "program talking to the REST API, and the reader of the final report. Below it, the presentation terrace (L2) holds "
+  "the two front doors, the Streamlit app and the FastAPI backend, with their main screens and endpoints. Both call "
+  "the same orchestrator (L3), which owns the analysis settings, the eleven stage records and the rule that one failed "
+  "stage stops the rest. The widest terrace (L4) holds the twelve service modules that do the real work, and the two "
+  "lowest terraces show where data is kept (L5) and which outside libraries and services are used (L6). The DevOps "
+  "tower at the back right shows how the code is tested and deployed, and the outputs pavilion at the front right "
+  "holds everything the system produces. Every block is numbered on its roof, and the key under the drawing "
+  "explains all 53 components.")
 H2("1.3 Technical Overview")
 H3("Video analysis")
 P("A semen video is just a sequence of grey images. The VISEM recordings are 640×480 pixels at about 50 frames per "
