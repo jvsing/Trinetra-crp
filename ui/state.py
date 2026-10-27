@@ -1,0 +1,218 @@
+"""Shared UI state: input selection, analysis settings, run gating and the session's analysis history.
+
+Every value more than one page needs lives here, so each exists exactly once. Functions that take plain
+values are pure and unit-tested in tests/test_ui_logic.py; the few that touch ``st.session_state`` are
+thin wrappers around them.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+import tempfile
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+import streamlit as st
+from app.services.detection import DetectorParams
+from app.services.morphology import MorphologyConfig
+from app.services.motility import MotilityConfig
+from app.services.pipeline import AnalysisConfig, AnalysisOutput
+
+ROOT = Path(__file__).resolve().parents[1]
+
+SAMPLE_VIDEO = ROOT / "samples" / "visem_tracking_11_first30s.mp4"
+SAMPLE_GT = ROOT / "samples" / "visem_tracking_11_gt.json"
+SAMPLE_TITLE = "VISEM-Tracking video 11"
+GT_VERIFIED_FRAMES = 1400  # MP4 ↔ annotation frame alignment verified for source frames 0–1399
+
+MAX_UPLOAD_MB = 200  # matches server.maxUploadSize in .streamlit/config.toml
+ALLOWED_EXTENSIONS = ("avi", "mp4", "mov")
+UPLOAD_DIR = Path(tempfile.gettempdir()) / "trinetra_uploads"
+HISTORY_LIMIT = 10  # each entry keeps its figures and PDF in memory
+
+SOURCE_SAMPLE, SOURCE_UPLOAD = "sample", "upload"
+ENGINE_CLASSICAL, ENGINE_YOLO = "classical_cv", "yolo"
+
+SAMPLING_OPTIONS = [5, 10, 15, 25]
+TOPHAT_OPTIONS = [7, 9, 11, 13, 15]
+
+
+# ------------------------------------------------------------------ settings
+
+@dataclass(frozen=True)
+class Setting:
+    key: str  # session-state / widget key
+    label: str
+    default: object
+    unit: str = ""
+
+
+_DET, _MOT = DetectorParams(), MotilityConfig()
+
+SETTINGS: dict[str, Setting] = {s.key: s for s in [
+    Setting("cfg_sampling_fps", "Sampling rate", 10, "frames/s"),
+    Setting("cfg_max_frames", "Maximum frames analysed", 300, "frames"),
+    Setting("cfg_start_s", "Start time", 0.0, "s"),
+    Setting("cfg_engine", "Detector", ENGINE_CLASSICAL),
+    Setting("cfg_threshold", "Top-hat threshold", _DET.threshold),
+    Setting("cfg_tophat", "Top-hat kernel", _DET.tophat_kernel, "px"),
+    Setting("cfg_max_dist", "Maximum link distance", 25, "px/frame"),
+    Setting("cfg_min_len", "Minimum track length", _MOT.min_track_length, "frames"),
+    Setting("cfg_imm_vsl", "Immotile: VSL below", _MOT.immotile_max_vsl, "px/s"),
+    Setting("cfg_imm_vcl", "Immotile: VCL below", _MOT.immotile_max_vcl, "px/s"),
+    Setting("cfg_prog_vsl", "Progressive: VSL from", _MOT.progressive_min_vsl, "px/s"),
+    Setting("cfg_prog_str", "Progressive: straightness from", _MOT.progressive_min_straightness),
+    Setting("cfg_morphology", "Morphology analysis", True),
+    Setting("cfg_llm", "AI interpretation", True),
+]}
+
+
+def settings_values(source: Mapping) -> dict:
+    """Current value of every setting, falling back to its default."""
+    return {k: source.get(k, s.default) for k, s in SETTINGS.items()}
+
+
+def _same(a, b) -> bool:
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return math.isclose(float(a), float(b), rel_tol=0, abs_tol=1e-9)
+    return a == b
+
+
+def changed_settings(values: Mapping) -> list[Setting]:
+    """Settings whose value differs from the default, in display order."""
+    return [s for k, s in SETTINGS.items() if not _same(values.get(k, s.default), s.default)]
+
+
+def build_config(values: Mapping, yolo_available: bool) -> AnalysisConfig:
+    """Translate UI settings into the pipeline's AnalysisConfig. YOLO falls back to Classical CV when unavailable."""
+    v = settings_values(values)
+    return AnalysisConfig(
+        sampling_fps=float(v["cfg_sampling_fps"]),
+        max_frames=int(v["cfg_max_frames"]),
+        start_s=float(v["cfg_start_s"]),
+        detector=ENGINE_YOLO if v["cfg_engine"] == ENGINE_YOLO and yolo_available else ENGINE_CLASSICAL,
+        detector_params=DetectorParams(threshold=int(v["cfg_threshold"]), tophat_kernel=int(v["cfg_tophat"])),
+        tracking_max_distance=float(v["cfg_max_dist"]),
+        motility=MotilityConfig(
+            min_track_length=int(v["cfg_min_len"]),
+            immotile_max_vsl=float(v["cfg_imm_vsl"]),
+            immotile_max_vcl=float(v["cfg_imm_vcl"]),
+            progressive_min_vsl=float(v["cfg_prog_vsl"]),
+            progressive_min_straightness=float(v["cfg_prog_str"]),
+        ),
+        morphology=MorphologyConfig(),
+        enable_morphology=bool(v["cfg_morphology"]),
+        enable_llm=bool(v["cfg_llm"]),
+    )
+
+
+def reset_settings() -> None:
+    """Widget callback: restore every setting to its default."""
+    for k, s in SETTINGS.items():
+        st.session_state[k] = s.default
+
+
+# ------------------------------------------------------------------ input selection
+
+@dataclass(frozen=True)
+class InputSelection:
+    source: str  # SOURCE_SAMPLE | SOURCE_UPLOAD
+    path: Path
+    name: str
+    has_ground_truth: bool
+
+    @property
+    def key(self) -> str:
+        """Identifies this exact input, so results can be matched to what is selected now."""
+        return f"{self.source}:{self.path}"
+
+
+def validate_upload(name: str, size_bytes: int) -> str | None:
+    """Return a user-facing error for an unsupported upload, or None when it can be accepted."""
+    ext = Path(name).suffix.lower().lstrip(".")
+    if ext not in ALLOWED_EXTENSIONS:
+        return f"“{name}” is not a supported format. Use {', '.join(e.upper() for e in ALLOWED_EXTENSIONS)}."
+    if size_bytes <= 0:
+        return f"“{name}” is empty."
+    if size_bytes > MAX_UPLOAD_MB * 1024 * 1024:
+        return f"“{name}” is {size_bytes / 1e6:.0f} MB; the limit is {MAX_UPLOAD_MB} MB. Trim the clip and try again."
+    return None
+
+
+def validate_start(start_s: float, duration_s: float | None) -> str | None:
+    if start_s < 0:
+        return "Start time cannot be negative."
+    if duration_s and start_s >= duration_s:
+        return f"Start time ({start_s:g} s) is at or beyond the end of the video ({duration_s:.1f} s)."
+    return None
+
+
+def save_upload(name: str, data: bytes, directory: Path = UPLOAD_DIR) -> Path:
+    """Write an upload to disk under a content hash, so re-selecting the same file reuses it."""
+    directory.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256(data).hexdigest()[:20]
+    dest = directory / f"{digest}{Path(name).suffix.lower()}"
+    if not dest.exists():
+        dest.write_bytes(data)
+    return dest
+
+
+def resolve_input(source: str, upload: Mapping | None) -> InputSelection | None:
+    """The input that would be analysed now. Only the selected source is ever returned."""
+    if source == SOURCE_SAMPLE:
+        return InputSelection(SOURCE_SAMPLE, SAMPLE_VIDEO, SAMPLE_VIDEO.name, True)
+    if source == SOURCE_UPLOAD and upload and not upload.get("error") and Path(upload["path"]).exists():
+        return InputSelection(SOURCE_UPLOAD, Path(upload["path"]), upload["name"], False)
+    return None
+
+
+# ------------------------------------------------------------------ history
+
+@dataclass
+class HistoryEntry:
+    output: AnalysisOutput
+    video_name: str
+    video_path: str
+    source: str
+    input_key: str
+
+    @property
+    def analysis_id(self) -> str:
+        return self.output.result["analysis_id"]
+
+    @property
+    def result(self) -> dict:
+        return self.output.result
+
+
+def add_entry(history: list[HistoryEntry], entry: HistoryEntry, limit: int = HISTORY_LIMIT) -> list[HistoryEntry]:
+    """Newest first, at most ``limit`` entries."""
+    return [entry, *[h for h in history if h.analysis_id != entry.analysis_id]][:limit]
+
+
+def find_entry(history: list[HistoryEntry], analysis_id: str | None) -> HistoryEntry | None:
+    if not analysis_id:
+        return None
+    return next((h for h in history if h.analysis_id == analysis_id), None)
+
+
+def history() -> list[HistoryEntry]:
+    return st.session_state.setdefault("history", [])
+
+
+def record(entry: HistoryEntry) -> None:
+    st.session_state["history"] = add_entry(history(), entry)
+
+
+# ------------------------------------------------------------------ run gating
+
+def request_run() -> None:
+    """Button callback. Consumed once at the top of the next script run (see ``take_run_request``)."""
+    st.session_state["run_requested"] = True
+
+
+def take_run_request() -> bool:
+    """True exactly once per click; an interrupted run cannot leave the flag set."""
+    return bool(st.session_state.pop("run_requested", False))
