@@ -3,8 +3,8 @@
 Start the app first:  streamlit run streamlit_app.py --server.headless true --server.port 8599
 Then:                 python scripts/report/capture_ui.py [url] [assets_dir]
 
-Needs Google Chrome and the `websockets` package. Crops are fixed for a 1440 px wide window and
-leave out the page header, so the report shows the interface without the app's internal name.
+Needs Google Chrome and the `websockets` package. Screenshots are cropped to page elements (the input
+cards and the pipeline-steps table), so they leave out the page header and survive layout changes.
 """
 
 import asyncio
@@ -62,26 +62,51 @@ def trim_bottom(im: Image.Image) -> Image.Image:
     return im.crop((0, 0, im.width, min(im.height, bbox[3] + 20))) if bbox else im
 
 
+async def element_shot(p: Page, selector: str, pad: int = 8) -> Image.Image:
+    """Screenshot one element by its bounding box (layout-independent, unlike fixed crops)."""
+    box = await p.js(f"(() => {{ const e = document.querySelector({json.dumps(selector)}); if (!e) return null;"
+                     " e.scrollIntoView({block: 'start'}); const r = e.getBoundingClientRect();"
+                     " return [r.x, r.y + window.scrollY, r.width, r.height]; })()")
+    if not box:
+        raise SystemExit(f"Element not found for screenshot: {selector}")
+    x, y, w, h = box
+    r = await p.cmd("Page.captureScreenshot", format="png", captureBeyondViewport=True,
+                    clip={"x": max(0, x - pad), "y": max(0, y - pad), "width": w + 2 * pad, "height": h + 2 * pad, "scale": 1})
+    tmp = Path(tempfile.gettempdir()) / "capture_ui_element.png"
+    tmp.write_bytes(base64.b64decode(r["data"]))
+    return Image.open(tmp).convert("RGB")
+
+
+async def wait_for(p: Page, expr: str, seconds: int) -> None:
+    for _ in range(seconds):
+        await asyncio.sleep(1)
+        if await p.js(expr):
+            return
+    raise SystemExit(f"Timed out waiting for: {expr}")
+
+
 async def capture(ws_url: str) -> None:
     async with websockets.connect(ws_url, max_size=2**28) as ws:
         p = Page(ws)
         await p.cmd("Page.enable")
         await p.cmd("Emulation.setDeviceMetricsOverride", width=WIDTH, height=HEIGHT, deviceScaleFactor=1, mobile=False)
         await p.cmd("Page.navigate", url=URL)
-        for _ in range(60):
-            await asyncio.sleep(1)
-            if await p.js("[...document.querySelectorAll('button')].some(b => b.innerText.includes('Run analysis'))"):
-                break
+        analyse = "[...document.querySelectorAll('button')].find(b => b.innerText.includes('Analyse video'))"
+        await wait_for(p, f"!!{analyse}", 60)
         await asyncio.sleep(3)
-        trim_bottom((await p.shot()).crop((0, 250, 1400, 700))).save(OUT / "c_input.png")
-        await p.js("[...document.querySelectorAll('button')].find(b => b.innerText.includes('Run analysis')).click()")
-        for _ in range(240):
-            await asyncio.sleep(1)
-            text = await p.js("document.body.innerText") or ""
-            if "Download" in text and "Running:" not in text:
-                break
-        await asyncio.sleep(6)
-        trim_bottom((await p.shot(full=True)).crop((365, 1180, 1370, 1680))).save(OUT / "c_stages.png")
+        # Input step: the source cards and the selected video's metadata.
+        (await element_shot(p, ".st-key-tn_source")).save(OUT / "c_input.png")
+        await p.js(f"{analyse}.click()")
+        # The run is finished once the page offers its results (shown after the loader film completes).
+        view = "[...document.querySelectorAll('a')].find(a => a.innerText.includes('View results'))"
+        await wait_for(p, f"!!{view} && !document.documentElement.classList.contains('tn-film-playing')", 240)
+        await asyncio.sleep(3)
+        await p.js(f"{view}.click()")
+        await wait_for(p, "[...document.querySelectorAll('[role=tab]')].some(t => t.innerText.includes('Technical details'))", 60)
+        await p.js("[...document.querySelectorAll('[role=tab]')].find(t => t.innerText.includes('Technical details')).click()")
+        await asyncio.sleep(3)
+        # Pipeline stage table (first dataframe in the Technical details tab).
+        trim_bottom(await element_shot(p, "[role=tabpanel]:not([hidden]) [data-testid=stDataFrame]")).save(OUT / "c_stages.png")
 
 
 def main() -> None:

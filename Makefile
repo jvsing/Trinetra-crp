@@ -16,7 +16,7 @@ test:
 	pytest
 
 lint:
-	ruff check backend tests streamlit_app.py scripts --select F,E9
+	ruff check backend tests streamlit_app.py ui app_pages scripts --select F,E9
 
 clean:
 	rm -rf .pytest_cache backend/app/__pycache__ backend/app/*/__pycache__ tests/__pycache__
