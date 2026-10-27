@@ -90,7 +90,8 @@ def test_workspace_runs_sample_and_every_page_renders_real_results(no_llm_key):
     assert int(metrics["Frames analysed"]) == 300
     assert float(metrics["Detection F1"]) > 0.6
     assert metrics["Motile"].endswith("%")
-    assert at.query_params["analysis"] == [entry.analysis_id]
+    shown = at.query_params["analysis"]  # a list in Streamlit 1.64, a plain string in newer releases
+    assert (shown[0] if isinstance(shown, list) else shown) == entry.analysis_id
     body = html_text(at)
     # LLM without a key must degrade to the labelled template, never pretend to be an LLM.
     assert "template" in body and "Research prototype, not clinically validated." in body
