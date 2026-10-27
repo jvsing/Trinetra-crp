@@ -12,7 +12,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon  # noqa: E402
+from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "report_assets"
@@ -53,123 +53,162 @@ def save(fig, name):
     plt.close(fig)
 
 
-# ------------------------------------------------------------------ architecture
-def component(ax, x, y, w, h, title, desc, fc, ec, tc=DARK, ts=7.2, ds=6.4):
-    rbox(ax, x, y, w, h, fc, ec, lw=0.9, r=0.9, z=2)
-    if desc:
-        text(ax, x + w / 2, y + h - 1.9, title, ts, tc, "bold")
-        text(ax, x + w / 2, y + (h - 3.2) / 2, desc, ds, tc)
+# ------------------------------------------------------------------ architecture (presentation style)
+SANS, MONO = "Segoe UI", "Consolas"
+NAVY, MUTED, LINE = "#1b2a41", "#5c677d", "#495057"
+ACC = {"clients": "#3b5bdb", "ui": "#7048e8", "orch": "#e8590c", "svc": "#2f9e44",
+       "data": "#0c8599", "ext": "#c2255c", "out": "#f08c00", "ops": "#495057"}
+AH = 126  # architecture canvas height (figure 7.0 x 8.82 in, same unit size as the other diagrams)
+
+
+def tint(color, a):
+    """Blend `color` with white; a = 1 keeps the colour, a = 0 gives white."""
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % tuple(round(255 - (255 - c) * a) for c in (r, g, b))
+
+
+def t(ax, x, y, s, size, color=NAVY, weight="normal", ha="left", family=SANS, rot=0, z=6, style="normal"):
+    ax.text(x, y, s, fontsize=size, color=color, fontweight=weight, ha=ha, va="center", family=family,
+            rotation=rot, zorder=z, fontstyle=style, linespacing=1.2)
+
+
+def container(ax, x, y, w, h, key, label, side=True):
+    c = ACC[key]
+    rbox(ax, x, y, w, h, tint(c, 0.06), tint(c, 0.45), lw=0.8, r=1.4, z=1)
+    if side:  # coloured spine with the layer name
+        rbox(ax, x, y, 5.4, h, c, r=1.4, z=2)
+        ax.add_patch(Rectangle((x + 3.0, y), 2.4, h, fc=c, ec="none", zorder=2))
+        t(ax, x + 2.7, y + h / 2, label, 7.0, "white", "bold", ha="center", rot=90, z=3)
+    else:  # narrow side panels get a header bar instead
+        rbox(ax, x, y + h - 4.4, w, 4.4, c, r=1.4, z=2)
+        ax.add_patch(Rectangle((x, y + h - 4.4), w, 2.2, fc=c, ec="none", zorder=2))
+        t(ax, x + w / 2, y + h - 2.2, label, 7.0, "white", "bold", ha="center", z=3)
+
+
+def card(ax, x, y, w, h, title, desc, key, mono=False, ts=7.0, ds=5.9):
+    rbox(ax, x + 0.3, y - 0.3, w, h, "black", r=0.8, z=3, alpha=0.07)
+    rbox(ax, x, y, w, h, "white", "#ced4da", lw=0.6, r=0.8, z=4)
+    rbox(ax, x, y, 1.0, h, ACC[key], r=0.5, z=5)
+    fam = MONO if mono else SANS
+    if not desc:
+        t(ax, x + 2.2, y + h / 2, title, ts, NAVY, "bold", family=fam)
+    elif "\n" in desc:
+        t(ax, x + 2.2, y + h - 1.75, title, ts, NAVY, "bold", family=fam)
+        t(ax, x + 2.2, y + (h - 2.9) / 2, desc, ds, MUTED)
     else:
-        text(ax, x + w / 2, y + h / 2, title, ts, tc, "bold")
+        t(ax, x + 2.2, y + h * 0.66, title, ts, NAVY, "bold", family=fam)
+        t(ax, x + 2.2, y + h * 0.30, desc, ds, MUTED)
 
 
-def band(ax, x, y, w, h, title, fc, ec, num):
-    rbox(ax, x, y, w, h, fc, ec, lw=1.2, r=1.6, z=1)
-    rbox(ax, x + 1.0, y + h - 4.2, 6.0, 3.2, ec, r=0.8, z=2)
-    text(ax, x + 4.0, y + h - 2.6, num, 7.5, "white", "bold")
-    text(ax, x + 8.0, y + h - 2.6, title, 8.6, ec, "bold", ha="left")
+def flow(ax, pts, label=None, at=None, ha="left", dashed=False):
+    arrow(ax, pts, LINE, 1.1, "--" if dashed else "-", 9, z=8)
+    if label:
+        t(ax, at[0], at[1], label, 5.9, MUTED, ha=ha, z=8, style="italic")
 
 
 def architecture():
-    fig, ax = canvas()
-    text(ax, 50, 137.2, "Project Architecture", 15, "#0d47a1", "bold")
-    text(ax, 50, 134.0, "Computational Framework for Automated Semen Analysis and Clinical Report Generation", 8.3,
-         "#37474f", style="italic")
+    fig, ax = plt.subplots(figsize=(7.0, 8.82))
+    fig.subplots_adjust(0, 0, 1, 1)
+    ax.set_xlim(0, W)
+    ax.set_ylim(0, AH)
+    ax.axis("off")
+    t(ax, 50, 123.0, "System Architecture", 15.5, NAVY, "bold", ha="center")
+    t(ax, 50, 119.6, "Computational Framework for Automated Semen Analysis and Clinical Report Generation", 8.0,
+      MUTED, ha="center")
 
-    # L1 users
-    band(ax, 1, 121.5, 77, 10.5, "Users and clients", "#e3f2fd", "#1565c0", "L1")
-    for i, (t, d) in enumerate([("Researcher / lab user", "web browser, no coding"),
-                                ("Developer / other system", "HTTP + JSON requests"),
-                                ("Report reader", "guide, reviewer (PDF)")]):
-        component(ax, 3 + i * 25, 122.4, 23, 5.4, t, d, "white", "#1565c0", ts=7.0, ds=6.2)
+    # clients
+    container(ax, 2.5, 107.5, 73.5, 9.0, "clients", "CLIENTS")
+    for i, (a, b) in enumerate([("Researcher", "web browser, no coding"), ("API client", "HTTP + JSON requests"),
+                                ("Report reader", "guide or reviewer, PDF")]):
+        card(ax, 9.0 + i * 22.3, 109.0, 20.9, 6.0, a, b, "clients")
 
-    # L2 presentation
-    band(ax, 1, 88.5, 77, 31.5, "Presentation layer", "#f3e5f5", "#6a1b9a", "L2")
-    panels = [(2.5, "Streamlit web app  (streamlit_app.py)", [
-        ("Sidebar settings", "fps · frames · start time\ndetector · motility rules"),
-        ("Input & metadata", "bundled sample or\nupload ≤ 200 MB"),
-        ("Run + live stages", "progress bar and\n11-row status table"),
-        ("Result tabs (7)", "detection · tracking\nmorphology · evaluation …"),
-        ("Downloads", "PDF · JSON · CSV\nreport files"),
-        ("Session history", "earlier runs in\nthis browser session")]),
-        (40.0, "FastAPI backend  (backend/app/main.py)", [
-        ("/api/videos", "upload, validate,\nread metadata"),
-        ("/api/analysis", "create · history · status\ndetections · tracks …"),
-        ("/api/reports", "generate · interpret\nPDF / CSV download"),
-        ("Background jobs", "utils/jobs.py runs the\npipeline off-request"),
-        ("Swagger UI /docs", "interactive API\ndocumentation"),
-        ("Error handling", "ApiError → JSON\ncode + message")])]
-    for px, title, items in panels:
-        rbox(ax, px, 89.7, 36.5, 25.8, "white", "#8e24aa", lw=0.9, r=1.0, z=2)
-        text(ax, px + 18.25, 113.9, title, 7.6, "#6a1b9a", "bold")
-        for k, (t, d) in enumerate(items):
-            component(ax, px + 1.2 + (k % 2) * 17.3, 105.3 - (k // 2) * 7.3, 16.6, 7.0, t, d, "#f8eefb", "#ab47bc",
-                      ts=6.9, ds=6.1)
+    # interfaces
+    container(ax, 2.5, 80.0, 73.5, 24.5, "ui", "INTERFACES")
+    panels = [(9.0, "Streamlit web app", "streamlit_app.py", False, [
+        ("Sidebar settings", "fps, frames, thresholds"), ("Input & metadata", "sample or upload"),
+        ("Live stage table", "progress of 11 stages"), ("Result tabs", "7 tabs of results"),
+        ("Downloads", "PDF · JSON · CSV"), ("Session history", "earlier runs")]),
+        (42.25, "FastAPI REST backend", "backend/app/main.py", True, [
+        ("/api/videos", "upload and validate"), ("/api/analysis", "create, status, results"),
+        ("/api/reports", "generate, PDF, CSV"), ("jobs.py", "background pipeline"),
+        ("/docs", "Swagger UI explorer"), ("ApiError", "JSON error codes")])]
+    for px, name, src, mono, items in panels:
+        rbox(ax, px + 0.3, 81.2, 32.25, 21.8, "black", r=1.0, z=3, alpha=0.06)
+        rbox(ax, px, 81.5, 32.25, 21.8, "white", tint(ACC["ui"], 0.45), lw=0.7, r=1.0, z=3)
+        t(ax, px + 1.4, 101.0, name, 7.6, NAVY, "bold")
+        t(ax, px + 31.0, 101.0, src, 6.0, MUTED, ha="right", family=MONO)
+        for k, (a, b) in enumerate(items):
+            card(ax, px + 1.0 + (k % 2) * 15.6, 93.2 - (k // 2) * 5.6, 14.6, 5.0, a, b, "ui", mono=mono and k != 3,
+                 ts=6.6, ds=5.6)
 
-    # L3 orchestration
-    band(ax, 1, 74, 77, 13, "Orchestration — pipeline.py", "#fff3e0", "#e65100", "L3")
-    for k, (t, d) in enumerate([("AnalysisConfig", "fps, frames,\nall thresholds"), ("11 stage records", "status, timing,\nmessage"),
-                                ("Progress callback", "drives the live\nstage table"), ("Failure isolation", "failed stage →\nrest skipped"),
-                                ("Settings", "config.py · .env\nst.secrets")]):
-        component(ax, 2.5 + k * 15.0, 75.1, 14.0, 7.2, t, d, "white", "#ef6c00")
+    # orchestrator with the 11-stage pipeline strip
+    container(ax, 2.5, 59.0, 95.0, 18.0, "orch", "ORCHESTRATOR")
+    t(ax, 9.2, 74.6, "pipeline.py  ·  run_analysis()", 6.6, NAVY, "bold", family=MONO)
+    t(ax, 96.4, 74.6, "every stage ends completed, warning, skipped or failed", 5.9, MUTED, ha="right",
+      style="italic")
+    stages = ["Ingest", "Sample", "Preprocess", "Detect", "Track", "Motility", "Morphology", "Evaluate",
+              "Visualise", "Interpret", "Report"]
+    orange = ACC["orch"]
+    for i, s in enumerate(stages):
+        x, y, w, h, tip = 9.0 + i * 7.9, 66.4, 8.6, 6.2, 1.5
+        pts = [(x, y), (x + w - tip, y), (x + w, y + h / 2), (x + w - tip, y + h), (x, y + h)]
+        if i:
+            pts.append((x + tip, y + h / 2))
+        ax.add_patch(Polygon(pts, closed=True, fc=tint(orange, 0.13 if i % 2 else 0.24), ec=orange, lw=0.7, zorder=4))
+        cx = x + (w + (tip if i else 0)) / 2 - tip / 2
+        t(ax, cx, y + 4.3, str(i + 1), 7.0, orange, "bold", ha="center")
+        t(ax, cx, y + 1.9, s, 5.5 if len(s) < 10 else 5.0, NAVY, "bold", ha="center")
+    for k, (a, b) in enumerate([("AnalysisConfig", "fps, frames, thresholds"), ("Stage records", "status, time, message"),
+                                ("Progress callback", "drives the live table"), ("Failure isolation", "failed → rest skipped"),
+                                ("Settings", "config.py · .env · secrets")]):
+        card(ax, 9.0 + k * 17.7, 60.3, 16.5, 4.9, a, b, "orch", ts=6.5, ds=5.6)
 
-    # L4 services
-    band(ax, 1, 40.8, 77, 31.7, "Analysis services — backend/app/services/", "#e8f5e9", "#2e7d32", "L4")
-    services = [("video.py", "validate · metadata\nstreaming sampler"), ("preprocessing.py", "grey · blur · CLAHE\nnormalise · MOG2"),
-                ("detection.py", "white top-hat detector\n+ YOLO plug-in slot"), ("tracking.py", "nearest-centroid tracker\nVCL · VSL · straightness"),
-                ("motility.py", "progressive · non-prog.\nimmotile rules"), ("morphology.py", "area · aspect ratio\ncircularity · solidity"),
-                ("metrics.py", "P · R · F1 · IoU · AP\nMAE · RMSE · R²"), ("visualization.py", "overlays, charts\nrendered to PNG"),
-                ("llm.py", "Groq client, strict prompt\ntemplate fallback"), ("reporting.py", "14 sections →\nPDF · JSON · CSV"),
-                ("persistence.py", "SQLModel tables\nsave / load results"), ("storage.py", "safe file names\nupload folders")]
-    for k, (t, d) in enumerate(services):
-        component(ax, 2.5 + (k % 4) * 18.8, 60.3 - (k // 4) * 9.1, 17.6, 8.4, t, d, "white", "#43a047", ts=7.4, ds=6.5)
+    # analysis services
+    container(ax, 2.5, 30.5, 73.5, 26.0, "svc", "ANALYSIS SERVICES")
+    services = [("video.py", "validate, metadata\nstreaming sampler"), ("preprocessing.py", "grey, blur, CLAHE\nnormalise, MOG2"),
+                ("detection.py", "top-hat detector\nYOLO plug-in slot"), ("tracking.py", "nearest centroid\nVCL · VSL · STR"),
+                ("motility.py", "3 motility classes\nexplicit thresholds"), ("morphology.py", "area, aspect ratio\ncircularity, solidity"),
+                ("metrics.py", "P · R · F1 · IoU · AP\nMAE · RMSE · R²"), ("visualization.py", "overlays and charts\nrendered to PNG"),
+                ("llm.py", "Groq interpretation\ntemplate fallback"), ("reporting.py", "14-section report\nPDF · JSON · CSV"),
+                ("persistence.py", "SQLModel tables\nsave and load runs"), ("storage.py", "safe file names\nupload folders")]
+    for k, (a, b) in enumerate(services):
+        card(ax, 9.0 + (k % 4) * 16.675, 47.6 - (k // 4) * 8.1, 15.475, 7.3, a, b, "svc", mono=True, ts=6.5, ds=5.7)
 
-    # L5 data
-    band(ax, 1, 21, 77, 18.5, "Data and model layer", "#e0f7fa", "#00838f", "L5")
-    for k, (t, d) in enumerate([("Pydantic schemas", "video · analysis\nreport requests"),
-                                ("Domain models", "10 typed models\nwith source tags"),
-                                ("SQLite database", "Video · Analysis\nStage · Report"),
-                                ("File storage", "data/uploads\nframes · cache"),
-                                ("Bundled sample", "VISEM-Tracking v11\nMP4 + GT JSON")]):
-        component(ax, 2.5 + k * 14.2, 22.3, 13.4, 11.4, t, d, "white", "#00838f", ts=7.0, ds=6.4)
+    # outputs and devops side panels
+    container(ax, 78.0, 30.5, 19.5, 26.0, "out", "OUTPUTS", side=False)
+    for k, a in enumerate(["PDF report", "JSON report", "CSV export", "PNG figures (8)", "Analysis history"]):
+        card(ax, 79.0, 47.6 - k * 4.15, 17.5, 3.6, a, None, "out", ts=6.4)
+    container(ax, 78.0, 80.0, 19.5, 36.5, "ops", "DEVOPS", side=False)
+    for k, (a, b) in enumerate([("GitHub", "branches + pull requests"), ("Actions CI", "ruff + full test run"),
+                                ("74 pytest tests", "schemas · API · UI"), ("Streamlit Cloud", "Python 3.12 deploy"),
+                                ("Secrets", ".env · st.secrets")]):
+        card(ax, 79.0, 105.5 - k * 6.2, 17.5, 5.4, a, b, "ops", ts=6.4, ds=5.6)
 
-    # L6 external
-    band(ax, 1, 1.5, 77, 18, "External libraries and services", "#fce4ec", "#ad1457", "L6")
-    for k, (t, d) in enumerate([("OpenCV", "decode, filter,\ncontours"), ("NumPy · pandas", "arrays and\ntables"),
-                                ("Matplotlib", "charts and\noverlays"), ("ReportLab", "PDF\nlayout"),
-                                ("httpx", "HTTP client\nfor the LLM"), ("Groq LLM API", "openai/\ngpt-oss-20b")]):
-        component(ax, 2.5 + k * 12.4, 3.0, 11.4, 10.6, t, d, "white", "#c2185b", ts=7.0, ds=6.4)
+    # data and external services
+    container(ax, 2.5, 2.5, 46.5, 25.5, "data", "DATA & STORAGE")
+    data = [("Pydantic schemas", "request / response"), ("Domain models", "10 typed models"),
+            ("SQLite database", "Video · Analysis · Stage · Report"), ("File storage", "uploads, frames, cache"),
+            ("Bundled sample", "VISEM-Tracking video 11 + expert annotations")]
+    for k, (a, b) in enumerate(data):
+        w = 39.0 if k == 4 else 18.9
+        card(ax, 9.0 + (k % 2) * 20.1, 20.0 - (k // 2) * 7.6, w, 6.4, a, b, "data", ts=6.6, ds=5.7)
+    container(ax, 51.0, 2.5, 46.5, 25.5, "ext", "EXTERNAL SERVICES")
+    ext = [("OpenCV", "video decode, filters"), ("NumPy · pandas", "arrays and tables"), ("Matplotlib", "charts and overlays"),
+           ("ReportLab", "PDF layout"), ("httpx", "HTTP client"), ("Groq LLM API", "openai/gpt-oss-20b")]
+    for k, (a, b) in enumerate(ext):
+        card(ax, 57.5 + (k % 2) * 20.1, 20.0 - (k // 2) * 7.6, 18.9, 6.4, a, b, "ext", ts=6.6, ds=5.7)
 
-    # side column: DevOps and outputs
-    band(ax, 79.5, 64, 19.5, 68, "DevOps", "#ede7f6", "#4527a0", "D")
-    for k, (t, d) in enumerate([("GitHub repo", "feature branches\n+ pull requests"), ("GitHub Actions", "ruff lint and full\ntest run on each PR"),
-                                ("74 pytest tests", "schemas 29 · services 29\nAPI 15 · UI 1"),
-                                ("Streamlit Cloud", "Python 3.12\none-click deploy"), ("Secrets", ".env / st.secrets\nnever committed")]):
-        component(ax, 80.8, 117.4 - k * 12.6, 16.9, 10.6, t, d, "white", "#5e35b1", ts=7.0, ds=6.0)
-    band(ax, 79.5, 1.5, 19.5, 61, "Outputs", "#fffde7", "#f57f17", "O")
-    for k, (t, d) in enumerate([("PDF report", "14 sections\n+ figures"), ("JSON report", "machine-readable\nfull result"),
-                                ("CSV export", "rows with\nsource labels"), ("PNG figures", "8 overlays\nand charts"),
-                                ("History", "analyses stored\nin SQLite")]):
-        component(ax, 80.8, 47.5 - k * 11.0, 16.9, 9.6, t, d, "white", "#f9a825", ts=7.0, ds=6.0)
-
-    # flows between layers
-    blue = "#1565c0"
-    arrow(ax, [(20.0, 122.4), (32.0, 115.5)], blue, 1.3)
-    text(ax, 30.0, 118.6, "browser", 6.2, blue, ha="left", style="italic")
-    arrow(ax, [(45.0, 122.4), (60.0, 115.5)], blue, 1.3)
-    text(ax, 56.0, 118.6, "HTTP / JSON", 6.2, blue, ha="left", style="italic")
-    for x in (37.5, 73.0):
-        arrow(ax, [(x, 89.7), (x, 82.3)], "#e65100", 1.3)
-    text(ax, 39.3, 85.4, "run_analysis(config, ground truth, interpreter)", 6.3, "#e65100", ha="left", style="italic")
-    arrow(ax, [(66.0, 75.1), (66.0, 68.7)], "#2e7d32", 1.3)
-    text(ax, 67.0, 73.3, "one call per stage", 6.1, "#2e7d32", ha="left", style="italic")
-    arrow(ax, [(40.0, 42.1), (40.0, 33.7)], "#00838f", 1.3)
-    text(ax, 41.0, 40.2, "read / write", 6.2, "#00838f", ha="left", style="italic")
-    arrow(ax, [(75.6, 42.1), (75.6, 13.6)], "#ad1457", 1.3)
-    ax.text(74.3, 27.5, "library calls", fontsize=6.2, color="#ad1457", fontstyle="italic", rotation=90,
-            ha="center", va="center", zorder=5)
-    arrow(ax, [(77.5, 47.0), (80.8, 47.0)], "#f57f17", 1.3)
-    arrow(ax, [(80.8, 100.0), (77.6, 100.0)], "#4527a0", 1.0, ls="--")
+    # flows
+    flow(ax, [(19.5, 109.0), (19.5, 103.3)], "browser", (20.4, 106.0))
+    flow(ax, [(41.7, 109.0), (41.7, 106.0), (58.4, 106.0), (58.4, 103.3)], "HTTP · JSON", (42.6, 107.2))
+    flow(ax, [(25.1, 81.5), (25.1, 77.0)])
+    flow(ax, [(58.4, 81.5), (58.4, 77.0)])
+    t(ax, 41.75, 78.5, "run_analysis(config, ground truth, interpreter)", 5.8, MUTED, ha="center", family=MONO, z=8)
+    flow(ax, [(42.0, 59.0), (42.0, 56.5)], "calls one service per stage", (43.0, 57.75))
+    flow(ax, [(75.95, 43.6), (78.0, 43.6)])
+    flow(ax, [(25.75, 30.5), (25.75, 28.0)], "read / write", (26.7, 29.25))
+    flow(ax, [(66.0, 30.5), (66.0, 28.0)], "library and API calls", (67.0, 29.25))
+    flow(ax, [(78.0, 92.0), (76.0, 92.0)], dashed=True)
     save(fig, "arch_full.png")
 
 
