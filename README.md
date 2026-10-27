@@ -9,6 +9,15 @@ Trinetra takes a phase-contrast sperm microscopy video and runs an 11-stage pipe
 aggregation & ground-truth evaluation → figures → LLM interpretation → 14-section report (PDF / JSON / CSV).**
 The primary UI is a Streamlit app; the same pipeline is also exposed through a FastAPI backend.
 
+## Quick start
+
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+Upload a video or use the bundled VISEM-Tracking sample; watch the 11-stage pipeline run live, then download a PDF, JSON or CSV report.
+
 ## What is real vs. heuristic
 
 | Stage | What it does | Nature |
