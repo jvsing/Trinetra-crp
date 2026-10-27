@@ -7,7 +7,8 @@
 Trinetra takes a phase-contrast sperm microscopy video and runs an 11-stage pipeline:
 **validation + metadata → frame sampling → preprocessing → detection → tracking → motility → morphology →
 aggregation & ground-truth evaluation → figures → LLM interpretation → 14-section report (PDF / JSON / CSV).**
-The primary UI is a Streamlit app; the same pipeline is also exposed through a FastAPI backend.
+The primary UI is a three-page Streamlit app (Workspace, Results, Reports); the same pipeline is also exposed
+through a FastAPI backend.
 
 ## What is real vs. heuristic
 
@@ -85,7 +86,7 @@ FastAPI backend (optional): `cd backend && uvicorn app.main:app --reload` → ht
 ## Tests
 
 ```bash
-pytest                       # 74 tests: formulas, edge cases, pipeline, API, Streamlit UI end-to-end
+pytest                       # 100 tests: formulas, edge cases, pipeline, API, UI logic, three-page UI end-to-end
 pytest --cov=backend/app/services
 ```
 
@@ -93,7 +94,10 @@ pytest --cov=backend/app/services
 
 | Path | Contents |
 |---|---|
-| `streamlit_app.py` | Streamlit UI (upload, config, live stage status, results, evaluation, report, interpretation) |
+| `streamlit_app.py` | Streamlit entry point: shared setup, header and routing for the three pages |
+| `app_pages/` | `workspace.py` (input, settings, run), `results.py` (one analysis), `reports.py` (session reports and exports) |
+| `ui/` | Design tokens and styles (`theme.css`), shared components, session state, display helpers, run loader |
+| `FRONTEND_AUDIT.md`, `FRONTEND_IMPLEMENTATION.md` | UI audit, architecture and refactor notes |
 | `backend/app/services/` | `video`, `preprocessing`, `detection`, `tracking`, `motility`, `morphology`, `metrics`, `visualization`, `reporting`, `llm`, `pipeline` |
 | `backend/app/api/` | FastAPI routers (`/api/videos`, `/api/analysis`, `/api/reports`) backed by the same pipeline |
 | `samples/` | Bundled VISEM-Tracking clip + ground truth |
