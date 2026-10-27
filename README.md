@@ -62,6 +62,19 @@ streamlit run streamlit_app.py
 
 FastAPI backend (optional): `cd backend && uvicorn app.main:app --reload` → http://127.0.0.1:8000/docs.
 
+### Everything at once, including the 3D scroll-story site (Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run_all.ps1
+```
+
+This opens three windows (API on :8000, Streamlit on :8501, static sites on :5173) and then
+http://localhost:5173/advanced_frontend/: a five-chapter page that scrubs a 3D film as you scroll and
+links into the running app. The hero video and scroll frames are built from the clips in
+`frontend/advanced_frontend/` (`shot_0`, `shot_bridge`, `shot_2` … `shot_5`); `run_all.ps1` builds them on first run,
+and `python scripts/build_story_frames.py` rebuilds them after replacing a clip. The video prompts are in
+`docs/storytelling/trinetra-video-script.md`.
+
 ## Deploy to Streamlit Community Cloud
 
 1. Push this repository to GitHub (`.env`, `.streamlit/secrets.toml`, raw videos and `dataset/` are gitignored).
