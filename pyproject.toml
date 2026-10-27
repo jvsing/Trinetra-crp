@@ -23,7 +23,7 @@ dependencies = [
     "reportlab>=4.1",
     "httpx>=0.27",
     "matplotlib>=3.8",
-    "streamlit>=1.40",
+    "streamlit>=1.64",  # widget persist_state, horizontal containers, st.html scripts
 ]
 
 [project.optional-dependencies]
