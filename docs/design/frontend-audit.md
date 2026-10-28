@@ -1,5 +1,7 @@
 # Trinetra frontend audit and refactor plan
 
+> Historical note: written before the 2026-10-28 layout refactor, so paths such as `backend/app/`, `app_pages/`, `ui/` and `frontend/` refer to the old tree. The current layout is in `README.md` and `docs/refactor-plan.md`.
+
 Audit date: 2026-10-21. Branch: `feat/premium-frontend`, taken from `docs/project-report`.
 
 ## 1. What the frontend is today

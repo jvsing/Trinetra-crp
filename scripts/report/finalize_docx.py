@@ -11,7 +11,7 @@ import pythoncom
 import win32com.client
 
 ROOT = Path(__file__).resolve().parents[2]
-DOCX = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "docs" / "Semen_Analysis_Minor_Project_Report.docx").resolve()
+DOCX = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "docs" / "report" / "Semen_Analysis_Minor_Project_Report.docx").resolve()
 PDF = Path(sys.argv[2] if len(sys.argv) > 2 else DOCX.with_suffix(".pdf")).resolve()
 WD_FORMAT_PDF, WD_STAT_WORDS, WD_STAT_PAGES = 17, 0, 2
 

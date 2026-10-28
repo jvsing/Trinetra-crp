@@ -1,7 +1,7 @@
 """Draw the report's charts and diagrams from run_results.py output and collect all assets in one folder.
 
 Usage: python scripts/report/make_figures.py [work_dir] [assets_dir]
-Defaults: data/work/report  ->  docs/report_assets
+Defaults: data/work/report  ->  docs/report/assets
 """
 
 import json
@@ -18,7 +18,7 @@ from PIL import Image  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 W = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "work" / "report"
-F = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "docs" / "report_assets"
+F = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "docs" / "report" / "assets"
 F.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.family": "Times New Roman", "font.size": 12, "axes.titlesize": 13,
                      "axes.spines.top": False, "axes.spines.right": False, "savefig.dpi": 200})

@@ -1,6 +1,6 @@
 """Full-page diagrams for the report: layered project architecture and a swimlane activity (data-flow) diagram.
 
-Usage: python scripts/report/make_diagrams.py [assets_dir]      (default docs/report_assets)
+Usage: python scripts/report/make_diagrams.py [assets_dir]      (default docs/report/assets)
 Numbers shown in the data-flow diagram are read from result.json in the same folder.
 """
 
@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "report_assets"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "report" / "assets"
 plt.rcParams.update({"font.family": "Times New Roman"})
 RES = json.loads((OUT / "result.json").read_text(encoding="utf-8"))
 W, H = 100, 140  # drawing units; figure is 7.0 x 9.8 in, so 1 unit = 0.07 in both ways

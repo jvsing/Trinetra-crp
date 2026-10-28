@@ -1,5 +1,7 @@
 # COMPUTATIONAL SEMEN ANALYSIS & CLINICAL REPORTING
 
+> Historical note: written before the 2026-10-28 layout refactor, so paths such as `backend/app/`, `app_pages/`, `ui/` and `frontend/` refer to the old tree. The current layout is in `README.md` and `docs/refactor-plan.md`.
+
 ## Full-Stack Research Prototype / Demonstration System
 
 ## 1. YOUR ROLE

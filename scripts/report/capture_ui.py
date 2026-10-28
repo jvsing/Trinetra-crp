@@ -22,7 +22,7 @@ from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8599"
-OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "docs" / "report_assets"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "docs" / "report" / "assets"
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PORT = 9333
 WIDTH, HEIGHT = 1440, 1000

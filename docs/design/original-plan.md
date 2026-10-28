@@ -1,5 +1,7 @@
 # Implementation Plan — SemenVision AI
 
+> Historical note: written before the 2026-10-28 layout refactor, so paths such as `backend/app/`, `app_pages/`, `ui/` and `frontend/` refer to the old tree. The current layout is in `README.md` and `docs/refactor-plan.md`.
+
 A Computational Framework for Automated Semen Analysis and Clinical Report Generation
 
 This plan breaks the full specification (`spec.md`) into **27 sequential, agent-delegable phases**. Each phase has:
