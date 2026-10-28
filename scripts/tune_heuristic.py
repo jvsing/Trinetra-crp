@@ -4,7 +4,7 @@ Tuning split : VISEM-Tracking video 11, source frames 0–699, every 5th frame.
 Held-out     : source frames 700–1399, every 5th frame (never used for tuning).
 Frames >= 1400 are excluded because MP4 frame alignment was only verified up to 1400.
 
-Usage: python scripts/tune_detector.py
+Usage: python scripts/tune_heuristic.py
 """
 
 from __future__ import annotations

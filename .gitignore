@@ -57,8 +57,6 @@ htmlcov/
 # Large raw data kept out of git (regenerable; see README "Dataset")
 *.avi
 *.avi.zip
-_work/
-dataset/
 
 # Local assistant/tooling state
 .claude/

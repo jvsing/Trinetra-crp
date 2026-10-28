@@ -234,7 +234,7 @@ def tab_evaluation(entry: S.HistoryEntry) -> None:
                f"TP {d['tp']:,}, FP {d['fp']:,}, FN {d['fn']:,}. Per-frame count MAE {fmt_number(d['count_mae'])}, "
                f"RMSE {fmt_number(d['count_rmse'])}. Specificity and accuracy are not defined for object detection.")
     st.caption("Detector parameters were tuned on frames 0–699 of this clip; held-out frames 700–1399 alone give "
-               "F1 0.712, precision 0.679, recall 0.749 (scripts/tune_detector.py).")
+               "F1 0.712, precision 0.679, recall 0.749 (scripts/tune_heuristic.py).")
     left, right = st.columns(2, gap="medium")
     with left:
         show_figure(figs, "Precision–recall curve", "Precision–recall curve")

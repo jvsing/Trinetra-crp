@@ -48,7 +48,7 @@ class Detection:
 
 @dataclass
 class DetectorParams:
-    # Defaults chosen by scripts/tune_detector.py on VISEM-Tracking video 11 frames 0–699;
+    # Defaults chosen by scripts/tune_heuristic.py on VISEM-Tracking video 11 frames 0–699;
     # held-out frames 700–1399: F1 0.712, precision 0.679, recall 0.749 (IoU ≥ 0.3).
     tophat_kernel: int = 11
     threshold: int = 75  # on the top-hat response (0–255)
