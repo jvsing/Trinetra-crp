@@ -1,7 +1,9 @@
 """Train the Trinetra sperm detector on a Kaggle GPU, end to end.
 
-Runs as a Kaggle script kernel with the dataset ``vlbthambawita/visemtracking`` attached,
-GPU and internet on. Steps:
+Runs as a Kaggle script kernel with the dataset ``vlbthambawita/visemtracking`` and the model
+``ultralytics/yolo11`` (PyTorch, default) attached, GPU and internet on. Kaggle only grants GPU and
+internet to phone-verified accounts; without them the run stops at once instead of training on CPU.
+Steps:
 
 1. Build a YOLO dataset from a subset of VISEM-Tracking: every ``STRIDE``-th frame, one class
    (``sperm``; the original sperm / cluster / pinhead classes are merged), split by video.
@@ -23,14 +25,17 @@ import time
 from collections import Counter
 from pathlib import Path
 
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics", "onnx", "onnxslim"], check=True)
+import torch
 
-import torch  # noqa: E402
+if not torch.cuda.is_available():
+    sys.exit("No GPU in this session. Turn on a GPU accelerator (it needs a phone-verified Kaggle account).")
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics", "onnxslim"], check=True)
+
 from ultralytics import YOLO, __version__ as ULTRALYTICS_VERSION  # noqa: E402
 
 STRIDE = 5  # 49.8 fps -> ~10 fps; neighbouring frames are near-duplicates
 TRAIN_HOURS = 3.0  # hard cap on training time; the whole run stays under 4 h
-MODEL = "yolo11s.pt"
+MODEL = "yolo11s.pt"  # COCO-pretrained; taken from the attached Kaggle model when present, else downloaded
 IMGSZ = 640
 TEST_VIDEOS = ["11"]  # the bundled sample in the repo, so both detectors face the same frames
 VAL_VIDEOS = ["14", "38"]
@@ -128,7 +133,8 @@ def main() -> None:
 
     n_gpu = torch.cuda.device_count()
     device = 0 if n_gpu else "cpu"  # one GPU: DDP from a script kernel is fragile and time is capped anyway
-    model = YOLO(MODEL)
+    attached = sorted(Path("/kaggle/input").rglob(MODEL))
+    model = YOLO(str(attached[0]) if attached else MODEL)
     model.train(
         data=str(DATA / "data.yaml"), imgsz=IMGSZ, epochs=300, time=TRAIN_HOURS, patience=30,
         batch=32, device=device, workers=4, cache="ram", seed=0, project=str(WORK / "runs"), name="sperm",

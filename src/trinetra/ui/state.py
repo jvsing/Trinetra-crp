@@ -56,7 +56,7 @@ SETTINGS: dict[str, Setting] = {s.key: s for s in [
     Setting("cfg_sampling_fps", "Sampling rate", 10, "frames/s"),
     Setting("cfg_max_frames", "Maximum frames analysed", 300, "frames"),
     Setting("cfg_start_s", "Start time", 0.0, "s"),
-    Setting("cfg_engine", "Detector", ENGINE_CLASSICAL),
+    Setting("cfg_engine", "Detector", ENGINE_YOLO),
     Setting("cfg_threshold", "Top-hat threshold", _DET.threshold),
     Setting("cfg_tophat", "Top-hat kernel", _DET.tophat_kernel, "px"),
     Setting("cfg_max_dist", "Maximum link distance", 25, "px/frame"),
@@ -87,7 +87,7 @@ def changed_settings(values: Mapping) -> list[Setting]:
 
 
 def build_config(values: Mapping, yolo_available: bool) -> AnalysisConfig:
-    """Translate UI settings into the pipeline's AnalysisConfig. YOLO falls back to Classical CV when unavailable."""
+    """Translate UI settings into the pipeline's AnalysisConfig. The trained model falls back to the classical baseline when unavailable."""
     v = settings_values(values)
     return AnalysisConfig(
         sampling_fps=float(v["cfg_sampling_fps"]),

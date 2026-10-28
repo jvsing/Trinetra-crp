@@ -71,7 +71,7 @@ def test_settings_defaults_match_the_original_ui():
     assert (v["cfg_sampling_fps"], v["cfg_max_frames"], v["cfg_start_s"]) == (10, 300, 0.0)
     assert (v["cfg_threshold"], v["cfg_tophat"], v["cfg_max_dist"], v["cfg_min_len"]) == (75, 11, 25, 5)
     assert (v["cfg_imm_vsl"], v["cfg_imm_vcl"], v["cfg_prog_vsl"], v["cfg_prog_str"]) == (4.0, 12.0, 20.0, 0.5)
-    assert v["cfg_engine"] == S.ENGINE_CLASSICAL and v["cfg_morphology"] and v["cfg_llm"]
+    assert v["cfg_engine"] == S.ENGINE_YOLO and v["cfg_morphology"] and v["cfg_llm"]
     assert S.changed_settings(v) == []
 
 

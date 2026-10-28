@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from trinetra.pipeline import metrics as M
-from trinetra.pipeline.detection import ClassicalCVDetector, contour_features
+from trinetra.pipeline.detection import DEFAULT_WEIGHTS, ClassicalCVDetector, OnnxSpermDetector, contour_features
 from trinetra.pipeline.llm import DISCLAIMER, ReportInterpreter
 from trinetra.pipeline.morphology import MorphologyConfig, classify, summarize_morphology
 from trinetra.pipeline.motility import IMMOTILE, NON_PROGRESSIVE, PROGRESSIVE, MotilityConfig, classify_track, summarize_motility
@@ -200,6 +200,34 @@ class TestDetector:
             assert 0 <= d.score <= 1
 
 
+class TestTrainedDetector:
+    def test_missing_weights_reported_not_faked(self, tmp_path):
+        det = OnnxSpermDetector(tmp_path / "missing.onnx")
+        assert not det.available and "not found" in det.unavailable_reason
+        with pytest.raises(RuntimeError):
+            det.detect(np.zeros((48, 64), np.uint8), 0)
+
+    def test_pipeline_falls_back_to_classical_and_says_so(self, synthetic_video, tmp_path, monkeypatch):
+        monkeypatch.setenv("SPERM_WEIGHTS", str(tmp_path / "missing.onnx"))
+        r = run_analysis(synthetic_video, config=AnalysisConfig(sampling_fps=25, max_frames=20, enable_llm=False)).result
+        assert r["detection"]["detector"] == "classical_cv"
+        assert "not found" in r["detection"]["fallback_reason"]
+        assert {s["name"]: s["status"] for s in r["stages"]}["detection"] == "warning"
+
+    @pytest.mark.skipif(not (DEFAULT_WEIGHTS.is_file() and SAMPLE.exists()), reason="trained weights or sample missing")
+    def test_runs_on_a_real_frame(self):
+        cap = cv2.VideoCapture(str(SAMPLE))
+        ok, frame = cap.read()
+        cap.release()
+        assert ok
+        dets = OnnxSpermDetector().detect(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), 0)
+        assert len(dets) > 10  # ~38 annotated sperm per frame in this clip
+        h, w = frame.shape[:2]
+        for d in dets:
+            assert 0 <= d.x and 0 <= d.y and d.x + d.w <= w and d.y + d.h <= h
+            assert 0 < d.score <= 1
+
+
 # ------------------------------------------------------------------ video
 class TestVideo:
     def test_probe_real_metadata(self, synthetic_video):
@@ -267,7 +295,8 @@ class TestLLM:
 # ------------------------------------------------------------------ full pipeline
 class TestPipeline:
     def test_synthetic_video_end_to_end(self, synthetic_video):
-        out = run_analysis(synthetic_video, config=AnalysisConfig(sampling_fps=25, max_frames=40, enable_llm=False))
+        cfg = AnalysisConfig(sampling_fps=25, max_frames=40, detector="classical_cv", enable_llm=False)
+        out = run_analysis(synthetic_video, config=cfg)
         r = out.result
         assert r["status"] in ("completed", "warning"), r.get("error")
         statuses = {s["name"]: s["status"] for s in r["stages"]}
@@ -290,7 +319,7 @@ class TestPipeline:
 
     def test_blank_video_zero_detections_does_not_crash(self, tmp_path):
         path = _write_video(tmp_path / "blank.avi", blobs=())
-        r = run_analysis(path, config=AnalysisConfig(sampling_fps=25, enable_llm=False)).result
+        r = run_analysis(path, config=AnalysisConfig(sampling_fps=25, detector="classical_cv", enable_llm=False)).result
         assert r["status"] == "warning"
         st = {s["name"]: s["status"] for s in r["stages"]}
         assert st["detection"] == "warning" and st["report_generation"] == "completed"

@@ -51,7 +51,7 @@ class AnalysisConfig:
     sampling_fps: float = 10.0
     max_frames: int = 300
     start_s: float = 0.0
-    detector: str = "classical_cv"
+    detector: str = "yolo"  # trained model; falls back to "classical_cv" when its weights are missing
     detector_params: DetectorParams = field(default_factory=DetectorParams)
     tracking_max_distance: float = 25.0
     tracking_max_missed: int = 2
@@ -179,21 +179,26 @@ def run_analysis(
         }
         end(current, "completed", f"{len(frames)} frames at {eff_fps:g} fps covering {window:.1f} s")
 
-        # 3. Preprocessing — grayscale + blur + top-hat happen inside the detector; here we
-        #    record a CLAHE-enhanced preview of a representative frame for display.
+        # 3. Preprocessing — the detector does its own input preparation; here we record
+        #    those steps and a CLAHE-enhanced preview of a representative frame for display.
         current = begin("preprocessing")
+        detector = get_detector(cfg.detector, cfg.detector_params)
+        fallback_reason = None
+        if not detector.available and detector.name != "classical_cv":
+            fallback_reason = f"{detector.unavailable_reason} Used the classical detector instead."
+            detector = get_detector("classical_cv", cfg.detector_params)
         mid = frames[len(frames) // 2]
         figures["Preprocessing preview (grayscale + CLAHE)"] = viz.encode_png(clahe(to_gray(mid.image)))
-        result["preprocessing"] = {
-            "detector_ops": ["grayscale", "gaussian_blur(3)", f"white_tophat(ellipse {cfg.detector_params.tophat_kernel}px)",
-                             f"threshold({cfg.detector_params.threshold})", f"morph_open({cfg.detector_params.open_kernel}px)"],
-            "preview_ops": ["grayscale", "clahe"],
-        }
-        end(current, "completed", "grayscale → Gaussian blur → white top-hat → threshold → opening")
+        if detector.name == "classical_cv":
+            ops = ["grayscale", "gaussian_blur(3)", f"white_tophat(ellipse {cfg.detector_params.tophat_kernel}px)",
+                   f"threshold({cfg.detector_params.threshold})", f"morph_open({cfg.detector_params.open_kernel}px)"]
+        else:
+            ops = ["grayscale → 3 channels", f"letterbox({detector.imgsz}px, grey 114)", "scale to 0–1"]
+        result["preprocessing"] = {"detector_ops": ops, "preview_ops": ["grayscale", "clahe"]}
+        end(current, "completed", " → ".join(ops))
 
         # 4. Detection — real, image-derived.
         current = begin("detection")
-        detector = get_detector(cfg.detector, cfg.detector_params)
         if not detector.available:
             raise StageFailed(detector.unavailable_reason or "Detector unavailable.")
         per_frame: list[list[tuple[int, Detection]]] = []
@@ -208,8 +213,11 @@ def run_analysis(
             "detector": detector.name,
             "source_type": detector.source_type,
             "method": "Classical CV: white top-hat + threshold + connected components (heuristic, untrained)"
-            if detector.name == "classical_cv" else "YOLO (trained weights)",
-            "params": asdict(cfg.detector_params),
+            if detector.name == "classical_cv"
+            else "Trained YOLO11s (VISEM-Tracking subset, ONNX); score = model confidence",
+            "params": asdict(cfg.detector_params) if detector.name == "classical_cv"
+            else {"confidence": detector.conf, "nms_iou": detector.iou, "imgsz": detector.imgsz},
+            "fallback_reason": fallback_reason,
             "total": len(out.detections),
             "per_frame": counts,
             "mean_per_frame": round(statistics.mean(counts), 2),
@@ -217,9 +225,10 @@ def run_analysis(
             "max_per_frame": max(counts),
             "score_mean": round(statistics.mean(scores), 4) if scores else None,
         }
-        end(current, "completed" if out.detections else "warning",
-            f"{len(out.detections)} detections (~{result['detection']['mean_per_frame']}/frame)" if out.detections
-            else "No objects detected — downstream stages will report empty results.")
+        end(current, "completed" if out.detections and not fallback_reason else "warning",
+            (f"{len(out.detections)} detections (~{result['detection']['mean_per_frame']}/frame)" if out.detections
+             else "No objects detected — downstream stages will report empty results.")
+            + (f" {fallback_reason}" if fallback_reason else ""))
 
         # 5. Tracking.
         current = begin("tracking")

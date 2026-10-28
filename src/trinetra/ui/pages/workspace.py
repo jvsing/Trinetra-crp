@@ -8,7 +8,7 @@ import uuid
 
 import streamlit as st
 from trinetra.config import get_settings
-from trinetra.pipeline.detection import YOLODetector
+from trinetra.pipeline.detection import OnnxSpermDetector
 from trinetra.pipeline.llm import ReportInterpreter
 from trinetra.pipeline.runner import GroundTruth, run_analysis
 from trinetra.pipeline.video import VideoValidationError, probe_video
@@ -20,7 +20,7 @@ from trinetra.ui.present import fmt_bytes, fmt_seconds, fmt_timestamp, short_id
 LOADER_HTML = ui.ASSETS_DIR / "loader.html"
 LOADER_VIDEO_URL = "app/static/trinetra_loader.mp4"  # static/ is served because enableStaticServing is on
 SOURCE_LABELS = {S.SOURCE_SAMPLE: "Bundled sample", S.SOURCE_UPLOAD: "Upload a video"}
-ENGINE_LABELS = {S.ENGINE_CLASSICAL: "Classical CV (heuristic)", S.ENGINE_YOLO: "YOLO (trained weights)"}
+ENGINE_LABELS = {S.ENGINE_YOLO: "Trained model (YOLO11s)", S.ENGINE_CLASSICAL: "Classical baseline (heuristic)"}
 
 settings = get_settings()
 
@@ -32,7 +32,7 @@ def load_ground_truth() -> GroundTruth:
 
 @st.cache_resource
 def yolo_status() -> tuple[bool, str | None]:
-    detector = YOLODetector()
+    detector = OnnxSpermDetector()
     return detector.available, detector.unavailable_reason
 
 
@@ -120,7 +120,7 @@ def settings_summary(values: dict, yolo_ok: bool) -> list[tuple[str, str, bool]]
         ("Sampling", f"{values['cfg_sampling_fps']} frames/s", "cfg_sampling_fps" in changed),
         ("Frames", f"up to {values['cfg_max_frames']}", "cfg_max_frames" in changed),
         ("Start", f"{values['cfg_start_s']:g} s", "cfg_start_s" in changed),
-        ("Detector", "YOLO" if engine == S.ENGINE_YOLO else "Classical CV", "cfg_engine" in changed),
+        ("Detector", "Trained YOLO11s" if engine == S.ENGINE_YOLO else "Classical baseline", "cfg_engine" in changed),
         ("Thresholds", "custom" if changed & detail_keys else "default", bool(changed & detail_keys)),
         ("Morphology", "on" if values["cfg_morphology"] else "off", "cfg_morphology" in changed),
         ("Interpretation", llm, "cfg_llm" in changed),
@@ -141,14 +141,16 @@ def render_advanced(running: bool, yolo_ok: bool, yolo_reason: str | None) -> No
             st.number_input("Start time (s)", min_value=0.0, step=1.0, key="cfg_start_s",
                             help="Where in the video the sampled window begins.", **common)
             st.markdown("**Detector**")
-            st.radio("Detection engine", [S.ENGINE_CLASSICAL, S.ENGINE_YOLO], format_func=ENGINE_LABELS.get,
-                     key="cfg_engine", help="YOLO runs only when trained weights are configured on the server.", **common)
+            st.radio("Detection engine", [S.ENGINE_YOLO, S.ENGINE_CLASSICAL], format_func=ENGINE_LABELS.get,
+                     key="cfg_engine", help="The trained model is YOLO11s fine-tuned on VISEM-Tracking. The classical "
+                     "baseline is the untrained top-hat detector, kept for comparison.", **common)
             if st.session_state["cfg_engine"] == S.ENGINE_YOLO and not yolo_ok:
-                ui.callout("warning", "YOLO is not available", f"{yolo_reason} Classical CV will be used instead.")
+                ui.callout("warning", "The trained model is not available",
+                           f"{yolo_reason} The classical baseline will be used instead.")
             st.slider("Top-hat threshold", 20, 150, key="cfg_threshold",
-                      help="Minimum brightness of the top-hat response for a pixel to count as a sperm head.", **common)
+                      help="Classical baseline only. Minimum brightness of the top-hat response for a pixel to count as a sperm head.", **common)
             st.select_slider("Top-hat kernel (px)", options=S.TOPHAT_OPTIONS, key="cfg_tophat",
-                             help="Size of the structuring element; roughly the largest head diameter kept.", **common)
+                             help="Classical baseline only. Size of the structuring element; roughly the largest head diameter kept.", **common)
         with right:
             st.markdown("**Tracking and motility**")
             st.slider("Maximum link distance (px/frame)", 5, 60, key="cfg_max_dist",

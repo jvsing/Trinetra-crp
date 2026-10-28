@@ -7,9 +7,10 @@ and connected components become candidate detections. Its outputs are genuine
 measurements of the image, but it is a heuristic — not a trained model — and
 its ``score`` is a contrast score, not a calibrated probability.
 
-``YOLODetector`` is the plug-in slot for trained weights. No weights ship
-with this project, so it reports ``available == False`` with a reason
-instead of pretending to run (spec §59).
+``OnnxSpermDetector`` is the trained model: YOLO11s fine-tuned on a subset of
+VISEM-Tracking (see ``training/`` and ``weights/MODEL_CARD.md``), run with
+onnxruntime. If the weights or onnxruntime are missing it reports
+``available == False`` with a reason instead of pretending to run (spec §59).
 """
 
 from __future__ import annotations
@@ -22,7 +23,10 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from ..config import ROOT_DIR
 from .preprocessing import gaussian_blur, to_gray
+
+DEFAULT_WEIGHTS = ROOT_DIR / "weights" / "sperm_yolo11s.onnx"
 
 
 @dataclass
@@ -154,49 +158,97 @@ class ClassicalCVDetector(SpermDetector):
         return detections
 
 
-class YOLODetector(SpermDetector):
-    """Slot for a trained YOLO model. Reports unavailability honestly when no weights exist."""
+class OnnxSpermDetector(SpermDetector):
+    """Trained YOLO11s sperm detector (VISEM-Tracking subset, see weights/MODEL_CARD.md), run with onnxruntime.
+
+    The ONNX session is created once and reused for every frame. ``score`` is the model's
+    confidence. Each box also gets head-contour features (top-hat + Otsu inside the box) so the
+    morphology stage works the same way it does for the classical detector.
+    """
 
     name = "yolo"
     source_type = "real"
 
-    def __init__(self, weights_path: str | Path | None = None) -> None:
-        self.weights_path = Path(weights_path or os.environ.get("YOLO_WEIGHTS", "data/models/yolo.pt"))
+    def __init__(self, weights_path: str | Path | None = None, conf: float = 0.25, iou: float = 0.5) -> None:
+        self.weights_path = Path(weights_path or os.environ.get("SPERM_WEIGHTS", DEFAULT_WEIGHTS))
+        self.conf, self.iou = conf, iou
+        self._session = None
         if not self.weights_path.is_file():
             self.available = False
-            self.unavailable_reason = f"No trained weights configured (expected at {self.weights_path.as_posix()})."
-        else:
-            try:
-                from ultralytics import YOLO  # noqa: F401  (optional dependency)
-            except ImportError:
-                self.available = False
-                self.unavailable_reason = "Weights found but the optional 'ultralytics' package is not installed."
-            else:
-                self.available = True
+            self.unavailable_reason = f"Trained weights not found at {self.weights_path.as_posix()}."
+            return
+        try:
+            import onnxruntime as ort
+        except ImportError:
+            self.available = False
+            self.unavailable_reason = "The 'onnxruntime' package is not installed."
+            return
+        self._session = ort.InferenceSession(str(self.weights_path), providers=["CPUExecutionProvider"])
+        self._input = self._session.get_inputs()[0]
+        self.imgsz = int(self._input.shape[2])
+        self._tophat_se = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+
+    def _letterbox(self, bgr: np.ndarray) -> tuple[np.ndarray, float, float, float]:
+        h, w = bgr.shape[:2]
+        r = min(self.imgsz / h, self.imgsz / w)
+        nw, nh = round(w * r), round(h * r)
+        px, py = (self.imgsz - nw) / 2, (self.imgsz - nh) / 2
+        resized = cv2.resize(bgr, (nw, nh), interpolation=cv2.INTER_LINEAR) if (nw, nh) != (w, h) else bgr
+        top, left = round(py - 0.1), round(px - 0.1)
+        canvas = cv2.copyMakeBorder(resized, top, self.imgsz - nh - top, left, self.imgsz - nw - left,
+                                    cv2.BORDER_CONSTANT, value=(114, 114, 114))
+        blob = canvas[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255.0
+        return np.ascontiguousarray(blob), r, left, top
+
+    def _head_features(self, gray: np.ndarray, x: int, y: int, w: int, h: int) -> dict:
+        crop = gray[y : y + h, x : x + w]
+        if crop.size == 0:
+            return {}
+        resp = cv2.morphologyEx(gaussian_blur(crop, 3), cv2.MORPH_TOPHAT, self._tophat_se)
+        _, mask = cv2.threshold(resp, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        if not contours:
+            return {}
+        centre = (w / 2.0, h / 2.0)
+        best = min(contours, key=lambda c: cv2.pointPolygonTest(c, centre, True) * -1.0)
+        return contour_features(best)
 
     def detect(self, image: np.ndarray, frame_index: int) -> list[Detection]:
         if not self.available:
-            raise RuntimeError(self.unavailable_reason or "YOLO detector unavailable.")
-        from ultralytics import YOLO
-
-        model = YOLO(str(self.weights_path))
-        result = model(image, verbose=False)[0]
+            raise RuntimeError(self.unavailable_reason or "Trained detector unavailable.")
+        gray = to_gray(image)
+        bgr = image if image.ndim == 3 else cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+        blob, r, left, top = self._letterbox(bgr)
+        pred = self._session.run(None, {self._input.name: blob})[0][0].T  # (anchors, 4 + classes)
+        scores = pred[:, 4:].max(axis=1)
+        keep = scores >= self.conf
+        pred, scores = pred[keep], scores[keep]
+        if not len(pred):
+            return []
+        cx, cy, bw, bh = ((pred[:, i] - (left if i == 0 else top if i == 1 else 0)) / r for i in range(4))
+        boxes = np.stack([cx - bw / 2, cy - bh / 2, bw, bh], axis=1)
+        idx = cv2.dnn.NMSBoxes(boxes.tolist(), scores.tolist(), self.conf, self.iou)
+        img_h, img_w = gray.shape[:2]
         out = []
-        for (x0, y0, x1, y1), conf in zip(result.boxes.xyxy.tolist(), result.boxes.conf.tolist()):
-            out.append(
-                Detection(
-                    frame_index=frame_index,
-                    x=int(x0), y=int(y0), w=int(x1 - x0), h=int(y1 - y0),
-                    cx=(x0 + x1) / 2, cy=(y0 + y1) / 2,
-                    area=float((x1 - x0) * (y1 - y0)), score=float(conf),
-                )
-            )
+        for i in np.array(idx).reshape(-1):
+            x0, y0 = max(0, int(round(boxes[i, 0]))), max(0, int(round(boxes[i, 1])))
+            x1 = min(img_w, int(round(boxes[i, 0] + boxes[i, 2])))
+            y1 = min(img_h, int(round(boxes[i, 1] + boxes[i, 3])))
+            if x1 <= x0 or y1 <= y0:
+                continue
+            features = self._head_features(gray, x0, y0, x1 - x0, y1 - y0)
+            out.append(Detection(
+                frame_index=frame_index, x=x0, y=y0, w=x1 - x0, h=y1 - y0,
+                cx=(x0 + x1) / 2.0, cy=(y0 + y1) / 2.0,
+                area=float(features.get("area") or (x1 - x0) * (y1 - y0)),
+                score=round(float(scores[i]), 4), features=features,
+            ))
         return out
 
 
-def get_detector(name: str = "classical_cv", params: DetectorParams | None = None) -> SpermDetector:
+def get_detector(name: str = "yolo", params: DetectorParams | None = None) -> SpermDetector:
     if name == "classical_cv":
         return ClassicalCVDetector(params)
     if name == "yolo":
-        return YOLODetector()
+        return OnnxSpermDetector()
     raise ValueError(f"Unknown detector '{name}'.")
