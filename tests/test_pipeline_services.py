@@ -10,14 +10,14 @@ import httpx
 import numpy as np
 import pytest
 
-from app.services import metrics as M
-from app.services.detection import ClassicalCVDetector, contour_features
-from app.services.llm import DISCLAIMER, ReportInterpreter
-from app.services.morphology import MorphologyConfig, classify, summarize_morphology
-from app.services.motility import IMMOTILE, NON_PROGRESSIVE, PROGRESSIVE, MotilityConfig, classify_track, summarize_motility
-from app.services.pipeline import AnalysisConfig, GroundTruth, run_analysis
-from app.services.tracking import CentroidTracker, Track, TrackPoint, compute_track_metrics
-from app.services.video import VideoValidationError, iter_sampled_frames, probe_video
+from trinetra.pipeline import metrics as M
+from trinetra.pipeline.detection import ClassicalCVDetector, contour_features
+from trinetra.pipeline.llm import DISCLAIMER, ReportInterpreter
+from trinetra.pipeline.morphology import MorphologyConfig, classify, summarize_morphology
+from trinetra.pipeline.motility import IMMOTILE, NON_PROGRESSIVE, PROGRESSIVE, MotilityConfig, classify_track, summarize_motility
+from trinetra.pipeline.runner import AnalysisConfig, GroundTruth, run_analysis
+from trinetra.pipeline.tracking import CentroidTracker, Track, TrackPoint, compute_track_metrics
+from trinetra.pipeline.video import VideoValidationError, iter_sampled_frames, probe_video
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "samples" / "visem_tracking_11_first30s.mp4"
@@ -135,7 +135,7 @@ class TestMotility:
 
 class TestTracker:
     def test_links_moving_object_and_keeps_ids(self):
-        from app.services.detection import Detection
+        from trinetra.pipeline.detection import Detection
 
         tr = CentroidTracker(max_distance=10)
         for f in range(5):
@@ -146,7 +146,7 @@ class TestTracker:
         assert sorted(t.length for t in tracks) == [5, 5]
 
     def test_gap_beyond_distance_starts_new_track(self):
-        from app.services.detection import Detection
+        from trinetra.pipeline.detection import Detection
 
         tr = CentroidTracker(max_distance=5)
         tr.update([(0, Detection(0, 0, 0, 1, 1, 0.0, 0.0, 4, 0.5))], 0, 0.0)

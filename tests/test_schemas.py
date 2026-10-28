@@ -18,7 +18,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.models import (
+from trinetra.api.db import (
     Analysis,
     AnalysisMode,
     AnalysisStatus,
@@ -43,7 +43,7 @@ from app.models import (
     VideoMetadata,
     demo_seed,
 )
-from app.schemas import (
+from trinetra.api.schemas import (
     AnalysisCreateRequest,
     AnalysisCreateResponse,
     AnalysisListItem,
@@ -344,14 +344,14 @@ class TestHttpSchemas:
 
 
 # ---------------------------------------------------------------------------
-# Smoke import (Phase 1 DoD: `python -c "from app.models import *"`)
+# Smoke import (Phase 1 DoD: `python -c "from trinetra.api.db import *"`)
 # ---------------------------------------------------------------------------
 
 
 def test_models_wildcard_import():
-    """Phase 1 DoD: ``from app.models import *`` imports cleanly."""
+    """Phase 1 DoD: ``from trinetra.api.db import *`` imports cleanly."""
     ns = {}
-    exec("from app.models import *", ns)
+    exec("from trinetra.api.db import *", ns)
     # Spot-check a handful of names exist.
     for name in (
         "Analysis", "Detection", "Track", "MotilityResult",

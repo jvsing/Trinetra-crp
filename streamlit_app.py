@@ -1,9 +1,9 @@
 """Trinetra — Streamlit entry point: shared setup, application shell and routing.
 
 Run locally:   streamlit run streamlit_app.py
-Pages:         /          app_pages/workspace.py  choose a video, configure, analyse
-               /results   app_pages/results.py    one analysis (?analysis=<id>)
-               /reports   app_pages/reports.py    this session's analyses and report exports
+Pages:         /          src/trinetra/ui/pages/workspace.py  choose a video, configure, analyse
+               /results   src/trinetra/ui/pages/results.py    one analysis (?analysis=<id>)
+               /reports   src/trinetra/ui/pages/reports.py    this session's analyses and report exports
 Secrets:       GROQ_API_KEY (and optionally GROQ_MODEL) via environment, `.env`,
                or Streamlit Secrets — never hard-coded or displayed.
 """
@@ -16,10 +16,10 @@ from pathlib import Path
 
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parent
-for path in (ROOT / "backend", ROOT):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
+# Streamlit Cloud runs this file without pip-installing the project, so make `src/` importable.
+SRC = str(Path(__file__).resolve().parent / "src")
+if SRC not in sys.path:
+    sys.path.insert(0, SRC)
 
 st.set_page_config(page_title="Trinetra", page_icon="🔬", layout="wide")
 
@@ -36,8 +36,8 @@ def _bridge_secrets() -> None:
 
 _bridge_secrets()
 
-from ui import state  # noqa: E402
-from ui.components import PAGES, app_header, inject_theme  # noqa: E402
+from trinetra.ui import state  # noqa: E402
+from trinetra.ui.components import PAGES, app_header, inject_theme  # noqa: E402
 
 pages = {
     "workspace": st.Page(PAGES["workspace"][0], title="Video analysis · Trinetra", default=True),

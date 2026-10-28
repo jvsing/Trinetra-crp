@@ -9,7 +9,7 @@ gatherUsageStats = false
 [client]
 toolbarMode = "minimal"
 
-# Mirrors the tokens in ui/theme.css so native widgets and custom components match.
+# Mirrors the tokens in src/trinetra/ui/assets/theme.css so native widgets and custom components match.
 [theme]
 base = "light"
 primaryColor = "#0f766e"

@@ -9,8 +9,8 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
-from app.config import get_settings
-from app.utils.jobs import PIPELINE_STAGE_NAMES
+from trinetra.config import get_settings
+from trinetra.api.jobs import PIPELINE_STAGE_NAMES
 
 SPEC_40_PATHS = [
     ("POST", "/api/videos/upload"),

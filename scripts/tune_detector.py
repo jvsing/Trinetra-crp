@@ -11,16 +11,14 @@ from __future__ import annotations
 
 import itertools
 import json
-import sys
 from pathlib import Path
 
 import cv2
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
 
-from app.services.detection import ClassicalCVDetector, DetectorParams  # noqa: E402
-from app.services.metrics import evaluate_detections  # noqa: E402
+from trinetra.pipeline.detection import ClassicalCVDetector, DetectorParams  # noqa: E402
+from trinetra.pipeline.metrics import evaluate_detections  # noqa: E402
 
 VIDEO = ROOT / "samples" / "visem_tracking_11_first30s.mp4"
 GT = json.loads((ROOT / "samples" / "visem_tracking_11_gt.json").read_text())["frames"]

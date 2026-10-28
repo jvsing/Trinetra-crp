@@ -3,13 +3,13 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "semenvision-backend"
+name = "trinetra"
 version = "0.1.0"
 description = "Trinetra: sperm-video analysis pipeline, Streamlit app and FastAPI backend."
 readme = "README.md"
 requires-python = ">=3.10"
 
-# Core backend deps — kept lean so editable installs stay fast.
+# Core deps — kept lean so editable installs stay fast.
 dependencies = [
     "fastapi>=0.110",
     "uvicorn[standard]>=0.27",
@@ -32,15 +32,19 @@ dev = [
     "pytest-cov>=4.1",
     "ruff>=0.5",
     "imageio-ffmpeg>=0.5",  # scripts/prepare_visem_tracking_sample.py only
-    "Pillow>=10",           # mentor_demo scripts only
+    "Pillow>=10",           # scripts/report only
 ]
 
 [tool.setuptools]
-package-dir = {"" = "backend"}
+package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
-where = ["backend"]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"trinetra.ui" = ["assets/*.css", "assets/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]  # tests also run without an editable install
 addopts = "-q"

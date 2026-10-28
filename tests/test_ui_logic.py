@@ -2,20 +2,15 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-for p in (ROOT / "backend", ROOT):
-    sys.path.insert(0, str(p))
 pytest.importorskip("streamlit")
 
-from app.services.pipeline import AnalysisConfig, AnalysisOutput  # noqa: E402
+from trinetra.pipeline.runner import AnalysisConfig, AnalysisOutput  # noqa: E402
 
-from ui import present as P  # noqa: E402
-from ui import state as S  # noqa: E402
+from trinetra.ui import present as P  # noqa: E402
+from trinetra.ui import state as S  # noqa: E402
 
 # ------------------------------------------------------------------ input validation
 

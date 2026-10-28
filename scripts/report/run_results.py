@@ -16,13 +16,12 @@ import cv2
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "_work" / "report"
 OUT.mkdir(parents=True, exist_ok=True)
-sys.path.insert(0, str(ROOT / "backend"))
 
-from app.services.detection import ClassicalCVDetector, DetectorParams  # noqa: E402
-from app.services.llm import ReportInterpreter  # noqa: E402
-from app.services.metrics import evaluate_detections  # noqa: E402
-from app.services.pipeline import AnalysisConfig, GroundTruth, run_analysis  # noqa: E402
-from app.services.preprocessing import clahe, gaussian_blur, to_gray  # noqa: E402
+from trinetra.pipeline.detection import ClassicalCVDetector, DetectorParams  # noqa: E402
+from trinetra.pipeline.llm import ReportInterpreter  # noqa: E402
+from trinetra.pipeline.metrics import evaluate_detections  # noqa: E402
+from trinetra.pipeline.runner import AnalysisConfig, GroundTruth, run_analysis  # noqa: E402
+from trinetra.pipeline.preprocessing import clahe, gaussian_blur, to_gray  # noqa: E402
 
 VIDEO = ROOT / "samples" / "visem_tracking_11_first30s.mp4"
 GT_PATH = ROOT / "samples" / "visem_tracking_11_gt.json"
