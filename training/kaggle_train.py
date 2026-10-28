@@ -1,7 +1,7 @@
 """Train the Trinetra sperm detector on a Kaggle GPU, end to end.
 
-Runs as a Kaggle script kernel with the dataset ``vlbthambawita/visemtracking`` and the model
-``ultralytics/yolo11`` (PyTorch, default) attached, GPU and internet on. Kaggle only grants GPU and
+Runs as a Kaggle script kernel with GPU and internet on. VISEM-Tracking is used if attached as an
+input and downloaded from its official Zenodo record otherwise. Kaggle only grants GPU and
 internet to phone-verified accounts; without them the run stops at once instead of training on CPU.
 Steps:
 
@@ -22,8 +22,10 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.request
+import zipfile
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import torch
 
@@ -33,6 +35,7 @@ subprocess.run([sys.executable, "-m", "pip", "install", "-q", "ultralytics", "on
 
 from ultralytics import YOLO, __version__ as ULTRALYTICS_VERSION  # noqa: E402
 
+ZENODO_URL = "https://zenodo.org/records/7293726/files/VISEM-Tracking.zip?download=1"  # official, CC BY 4.0
 STRIDE = 5  # 49.8 fps -> ~10 fps; neighbouring frames are near-duplicates
 TRAIN_HOURS = 3.0  # hard cap on training time; the whole run stays under 4 h
 MODEL = "yolo11s.pt"  # COCO-pretrained; taken from the attached Kaggle model when present, else downloaded
@@ -45,13 +48,47 @@ DATA = Path("/tmp/visem_yolo")
 EXPORT = WORK / "export"
 
 
+def video_root_under(base: str) -> Path | None:
+    """The folder holding one sub-folder per video (``<id>/images``, ``<id>/labels``) below ``base``."""
+    candidates = []
+    for top, dirs, _ in os.walk(base, followlinks=True):
+        if "images" in dirs and "labels" in dirs:  # top is one video folder; its parent is the root
+            candidates.append(Path(top).parent)
+            dirs[:] = []
+        elif len(Path(top).relative_to(base).parts) >= 8:
+            dirs[:] = []
+    return next((c for c in candidates if "VISEM_Tracking_Train_v4" in c.as_posix()), candidates[0] if candidates else None)
+
+
+def fetch_from_zenodo() -> str:
+    """Download the official zip and extract only the frames and labels this run uses."""
+    zpath, dest = Path("/tmp/VISEM-Tracking.zip"), Path("/tmp/visem_raw")
+    t = time.time()
+    with urllib.request.urlopen(ZENODO_URL, timeout=60) as resp, zpath.open("wb") as fh:
+        shutil.copyfileobj(resp, fh, length=16 << 20)
+    print(f"downloaded {zpath.stat().st_size / 1e9:.2f} GB in {time.time() - t:.0f} s", flush=True)
+    with zipfile.ZipFile(zpath) as zf:
+        for name in zf.namelist():
+            p = PurePosixPath(name)
+            if p.parent.name not in ("images", "labels") or p.suffix not in (".jpg", ".txt"):
+                continue
+            n = p.stem.rsplit("_", 1)[-1]
+            if n.isdigit() and int(n) % STRIDE == 0:
+                zf.extract(name, dest)
+    zpath.unlink()
+    return str(dest)
+
+
 def find_train_root() -> Path:
-    for pattern in ("*/VISEM_Tracking_Train_v4/Train", "*/*/VISEM_Tracking_Train_v4/Train",
-                    "*/*/*/VISEM_Tracking_Train_v4/Train", "*/*/*/*/VISEM_Tracking_Train_v4/Train"):
-        hits = sorted(Path("/kaggle/input").glob(pattern))
-        if hits:
-            return hits[0]
-    raise FileNotFoundError("VISEM_Tracking_Train_v4/Train not found under /kaggle/input")
+    """Use the dataset if it is attached as an input; otherwise download it from Zenodo (needs internet).
+
+    Datasets cannot be attached from a non-interactive (API-started) session, so the download is the usual path.
+    """
+    root = video_root_under("/kaggle/input") or video_root_under(fetch_from_zenodo())
+    if root is None:
+        raise FileNotFoundError("No VISEM-Tracking video folders (<id>/images, <id>/labels) found")
+    print("dataset root:", root, flush=True)
+    return root
 
 
 def frame_number(path: Path) -> int:
