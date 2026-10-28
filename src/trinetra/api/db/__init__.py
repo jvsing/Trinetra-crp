@@ -6,7 +6,6 @@ Re-exports every public class so callers can simply
 
 from __future__ import annotations
 
-from ._seed import demo_seed
 from ._source import (
     AnalysisMode,
     AnalysisStatus,
@@ -50,5 +49,4 @@ __all__ = [
     "Track",
     "TrackPosition",
     "VideoMetadata",
-    "demo_seed",
 ]

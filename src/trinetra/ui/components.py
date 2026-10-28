@@ -19,7 +19,7 @@ PAGES = {
     "results": ("src/trinetra/ui/pages/results.py", "Results"),
     "reports": ("src/trinetra/ui/pages/reports.py", "Reports"),
 }
-STORY_URL = os.environ.get("TRINETRA_STORY_URL", "http://localhost:5173/advanced_frontend/")
+STORY_URL = os.environ.get("TRINETRA_STORY_URL", "http://localhost:5173/story/")
 ASSETS_DIR = Path(__file__).with_name("assets")
 THEME_CSS = ASSETS_DIR / "theme.css"
 

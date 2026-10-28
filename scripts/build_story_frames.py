@@ -30,7 +30,7 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE_DIR = ROOT / "frontend" / "advanced_frontend"
+SITE_DIR = ROOT / "web" / "story"
 
 # Live-action clips (source frame numbers at 24 fps).
 # shot_0: frames before 67 are an old lens and an empty test-tube shot; the clip is left at 196,
