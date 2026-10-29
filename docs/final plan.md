@@ -397,10 +397,12 @@ Changes to `training/kaggle_train.py` (see T7):
 
 **3. Teacher and keep rules.** The teacher is the R3 model. A pseudo box is kept only if:
 - its score is ≥ τ_hi = val-calibrated conf + 0.15 (capped at 0.7);
-- the teacher also finds a box within 6 px of its centre, with score ≥ the calibrated conf, at t−5 or t+5 (temporal consistency);
+- the teacher also finds a box within **10 px** of its centre, with score ≥ the calibrated conf, at t−5 or t+5 (temporal consistency). *Changed from 6 px in Phase 1:* with the v7 teacher at conf 0.4 on 30 video-11 frames, 6 px marked 5.4 % of candidates inconsistent (5 of 30 images dropped), 10 px marked 1.0 % (none dropped). The difference is mostly sperm swimming 6–10 px in 0.1 s, which 6 px would teach as background;
 - its centre is ≥ 20 px from the edge, which mimics the annotators' habit.
 
 **4. Drop ambiguous images.** Drop an image if more than 20 % of its candidate boxes are ambiguous: scored between the calibrated conf and τ_hi, or inconsistent over time. Ultralytics cannot ignore boxes, so such objects would otherwise be taught as background.
+- *Measured in Phase 1 (v7 teacher, conf 0.4):* the share of candidates scored between conf and τ_hi was 10 % on video-11 frames 100–1300 but 18–21 % on frames 10–69. The 20 % cut is therefore close to the typical value and may drop whole clips. `pseudo_stats.json` records the drop rate; if more than half the images are dropped, rerun with `max_ambiguous=0.3` rather than accept a tiny pseudo set.
+- *Teacher:* datasets cannot be attached to API-started Kaggle sessions, so a teacher from an earlier session cannot be loaded. S4 retrains the R3 recipe as its first experiment and uses it as the teacher in the same session (+0.6–1.5 h; budget below excludes this).
 
 **5. Train the student.** Start from COCO weights. Train on the 4,110 human-labelled images plus the pseudo images, using R3's settings. Only one round.
 

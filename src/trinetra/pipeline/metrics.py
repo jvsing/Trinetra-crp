@@ -71,7 +71,7 @@ def r2(y_true: Sequence[float], y_pred: Sequence[float]) -> float | None:
     return None if ss_tot == 0 else 1 - ss_res / ss_tot
 
 
-def _match_indices(
+def match_indices(
     preds: list[tuple[Sequence[float], float]],
     gts: list[Sequence[float]],
     iou_threshold: float,
@@ -104,7 +104,7 @@ def match_boxes(
 
     Returns ``([(score, is_tp, iou), ...], n_gt)``.
     """
-    return [(s, j >= 0, v) for _, s, j, v in _match_indices(preds, gts, iou_threshold)], len(gts)
+    return [(s, j >= 0, v) for _, s, j, v in match_indices(preds, gts, iou_threshold)], len(gts)
 
 
 def near_border(box: Sequence[float], margin: float, image_hw: tuple[int, int]) -> bool:
@@ -129,7 +129,7 @@ def _match_ignoring_border(
     """
     border = {j for j, g in enumerate(gts) if near_border(g, margin, image_hw)}
     results = []
-    for box, score, j, v in _match_indices(preds, gts, iou_threshold):
+    for box, score, j, v in match_indices(preds, gts, iou_threshold):
         if j in border or (j < 0 and near_border(box, margin, image_hw)):
             continue
         results.append((score, j >= 0, v))

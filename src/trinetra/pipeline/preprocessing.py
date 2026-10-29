@@ -33,6 +33,15 @@ def normalize(image: np.ndarray) -> np.ndarray:
     return cv2.normalize(image, None, 0, 255, cv2.NORM_MINMAX)
 
 
+def stack_temporal(prev: np.ndarray, cur: np.ndarray, nxt: np.ndarray) -> np.ndarray:
+    """Three frames as one BGR image: B = t-k, G = t, R = t+k, each in grey.
+
+    This is the input of a temporal detector, built exactly as ``training/kaggle_train.py`` builds
+    its training images (a test keeps the two identical).
+    """
+    return np.dstack((to_gray(prev), to_gray(cur), to_gray(nxt)))
+
+
 class BackgroundSubtractor:
     """Stateful MOG2 wrapper; returns the foreground mask for each frame fed in order."""
 
