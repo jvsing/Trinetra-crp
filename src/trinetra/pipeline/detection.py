@@ -15,6 +15,7 @@ onnxruntime. If the weights or onnxruntime are missing it reports
 
 from __future__ import annotations
 
+import json
 import os
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
@@ -158,20 +159,48 @@ class ClassicalCVDetector(SpermDetector):
         return detections
 
 
+def letterbox(bgr: np.ndarray, in_h: int, in_w: int) -> tuple[np.ndarray, float, int, int]:
+    """Fit a BGR frame into an (in_h, in_w) network input; returns (NCHW RGB blob 0–1, scale, left, top).
+
+    All vertical padding goes above the frame. With the v7 model and a 640×640 input, centring a
+    640×480 frame found sperm within 20 px of the bottom edge 33 % of the time; flush with the
+    bottom it found 98 % (error analysis, docs/final plan.md §3 P0.1). A native-shape export needs
+    no padding at all. Horizontal padding (none for VISEM frames) stays centred.
+    """
+    h, w = bgr.shape[:2]
+    r = min(in_h / h, in_w / w)
+    nw, nh = round(w * r), round(h * r)
+    resized = cv2.resize(bgr, (nw, nh), interpolation=cv2.INTER_LINEAR) if (nw, nh) != (w, h) else bgr
+    top, left = in_h - nh, (in_w - nw) // 2
+    canvas = cv2.copyMakeBorder(resized, top, 0, left, in_w - nw - left, cv2.BORDER_CONSTANT, value=(114, 114, 114))
+    blob = canvas[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255.0
+    return np.ascontiguousarray(blob), r, left, top
+
+
+def load_sidecar(weights_path: Path) -> dict:
+    """Settings shipped next to the weights (``<name>.json``: conf, iou, …); empty if absent."""
+    path = weights_path.with_suffix(".json")
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
 class OnnxSpermDetector(SpermDetector):
     """Trained YOLO11s sperm detector (VISEM-Tracking subset, see weights/MODEL_CARD.md), run with onnxruntime.
 
     The ONNX session is created once and reused for every frame. ``score`` is the model's
-    confidence. Each box also gets head-contour features (top-hat + Otsu inside the box) so the
+    confidence. ``conf`` and ``iou`` come from the arguments, else the weights' sidecar JSON, else
+    0.25 / 0.5. Each box also gets head-contour features (top-hat + Otsu inside the box) so the
     morphology stage works the same way it does for the classical detector.
     """
 
     name = "yolo"
     source_type = "real"
 
-    def __init__(self, weights_path: str | Path | None = None, conf: float = 0.25, iou: float = 0.5) -> None:
+    def __init__(self, weights_path: str | Path | None = None, conf: float | None = None,
+                 iou: float | None = None) -> None:
         self.weights_path = Path(weights_path or os.environ.get("SPERM_WEIGHTS", DEFAULT_WEIGHTS))
-        self.conf, self.iou = conf, iou
+        self.settings = load_sidecar(self.weights_path)
+        self.conf = float(conf if conf is not None else self.settings.get("conf", 0.25))
+        self.iou = float(iou if iou is not None else self.settings.get("iou", 0.5))
         self._session = None
         if not self.weights_path.is_file():
             self.available = False
@@ -185,20 +214,11 @@ class OnnxSpermDetector(SpermDetector):
             return
         self._session = ort.InferenceSession(str(self.weights_path), providers=["CPUExecutionProvider"])
         self._input = self._session.get_inputs()[0]
-        self.imgsz = int(self._input.shape[2])
+        h, w = self._input.shape[2:4]
+        if not (isinstance(h, int) and isinstance(w, int)):  # dynamic export: use the sidecar, else VISEM's shape
+            h, w = self.settings.get("input_hw", (480, 640))
+        self.in_h, self.in_w = int(h), int(w)
         self._tophat_se = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
-
-    def _letterbox(self, bgr: np.ndarray) -> tuple[np.ndarray, float, float, float]:
-        h, w = bgr.shape[:2]
-        r = min(self.imgsz / h, self.imgsz / w)
-        nw, nh = round(w * r), round(h * r)
-        px, py = (self.imgsz - nw) / 2, (self.imgsz - nh) / 2
-        resized = cv2.resize(bgr, (nw, nh), interpolation=cv2.INTER_LINEAR) if (nw, nh) != (w, h) else bgr
-        top, left = round(py - 0.1), round(px - 0.1)
-        canvas = cv2.copyMakeBorder(resized, top, self.imgsz - nh - top, left, self.imgsz - nw - left,
-                                    cv2.BORDER_CONSTANT, value=(114, 114, 114))
-        blob = canvas[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255.0
-        return np.ascontiguousarray(blob), r, left, top
 
     def _head_features(self, gray: np.ndarray, x: int, y: int, w: int, h: int) -> dict:
         crop = gray[y : y + h, x : x + w]
@@ -218,7 +238,7 @@ class OnnxSpermDetector(SpermDetector):
             raise RuntimeError(self.unavailable_reason or "Trained detector unavailable.")
         gray = to_gray(image)
         bgr = image if image.ndim == 3 else cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
-        blob, r, left, top = self._letterbox(bgr)
+        blob, r, left, top = letterbox(bgr, self.in_h, self.in_w)
         pred = self._session.run(None, {self._input.name: blob})[0][0].T  # (anchors, 4 + classes)
         scores = pred[:, 4:].max(axis=1)
         keep = scores >= self.conf

@@ -71,17 +71,14 @@ def r2(y_true: Sequence[float], y_pred: Sequence[float]) -> float | None:
     return None if ss_tot == 0 else 1 - ss_res / ss_tot
 
 
-def match_boxes(
+def _match_indices(
     preds: list[tuple[Sequence[float], float]],
     gts: list[Sequence[float]],
     iou_threshold: float,
-) -> tuple[list[tuple[float, bool, float]], int]:
-    """Greedy one-to-one matching by descending prediction score.
-
-    Returns ``([(score, is_tp, iou), ...], n_gt)``.
-    """
+) -> list[tuple[Sequence[float], float, int, float]]:
+    """Greedy one-to-one matching by descending score: ``[(box, score, gt_index or -1, best_iou), ...]``."""
     used: set[int] = set()
-    results: list[tuple[float, bool, float]] = []
+    out: list[tuple[Sequence[float], float, int, float]] = []
     for box, score in sorted(preds, key=lambda p: -p[1]):
         best, best_j = 0.0, -1
         for j, g in enumerate(gts):
@@ -92,10 +89,52 @@ def match_boxes(
                 best, best_j = v, j
         if best_j >= 0 and best >= iou_threshold:
             used.add(best_j)
-            results.append((score, True, best))
+            out.append((box, score, best_j, best))
         else:
-            results.append((score, False, best))
-    return results, len(gts)
+            out.append((box, score, -1, best))
+    return out
+
+
+def match_boxes(
+    preds: list[tuple[Sequence[float], float]],
+    gts: list[Sequence[float]],
+    iou_threshold: float,
+) -> tuple[list[tuple[float, bool, float]], int]:
+    """Greedy one-to-one matching by descending prediction score.
+
+    Returns ``([(score, is_tp, iou), ...], n_gt)``.
+    """
+    return [(s, j >= 0, v) for _, s, j, v in _match_indices(preds, gts, iou_threshold)], len(gts)
+
+
+def near_border(box: Sequence[float], margin: float, image_hw: tuple[int, int]) -> bool:
+    """True if the centre of an (x, y, w, h) box lies within ``margin`` px of the image edge."""
+    cx, cy = box[0] + box[2] / 2, box[1] + box[3] / 2
+    h, w = image_hw
+    return cx < margin or cy < margin or cx > w - margin or cy > h - margin
+
+
+def _match_ignoring_border(
+    preds: list[tuple[Sequence[float], float]],
+    gts: list[Sequence[float]],
+    iou_threshold: float,
+    margin: float,
+    image_hw: tuple[int, int],
+) -> tuple[list[tuple[float, bool, float]], int, int]:
+    """Match against all GT first, then drop what the border band makes unscorable.
+
+    A GT box centred in the band counts as neither TP nor FN, and a prediction matched to it is
+    ignored; an unmatched prediction centred in the band is ignored rather than counted as an FP.
+    Returns ``(results, n_interior_gt, n_interior_pred)``.
+    """
+    border = {j for j, g in enumerate(gts) if near_border(g, margin, image_hw)}
+    results = []
+    for box, score, j, v in _match_indices(preds, gts, iou_threshold):
+        if j in border or (j < 0 and near_border(box, margin, image_hw)):
+            continue
+        results.append((score, j >= 0, v))
+    n_pred = sum(1 for box, _ in preds if not near_border(box, margin, image_hw))
+    return results, len(gts) - len(border), n_pred
 
 
 def average_precision(recalls: list[float], precisions: list[float]) -> float:
@@ -111,6 +150,8 @@ def evaluate_detections(
     pred_by_frame: dict[int, list[tuple[Sequence[float], float]]],
     gt_by_frame: dict[int, list[Sequence[float]]],
     iou_threshold: float = 0.3,
+    border_margin: float = 0,
+    image_hw: tuple[int, int] | None = None,
 ) -> dict:
     """Frame-level detection evaluation against ground-truth boxes.
 
@@ -118,18 +159,28 @@ def evaluate_detections(
     precision / recall / F1, mean IoU of matched pairs, a precision-recall
     curve over detection scores and AP at the given IoU threshold, plus
     per-frame count errors (MAE / RMSE / R²).
+
+    With ``border_margin > 0`` (needs ``image_hw``), objects centred within that many px of the
+    edge are left out of the score: VISEM-Tracking annotators mostly skipped half-visible
+    objects, so there neither a miss nor an extra detection can be judged. Counts then compare
+    interior objects only.
     """
+    if border_margin > 0 and image_hw is None:
+        raise ValueError("border_margin needs image_hw")
     all_results: list[tuple[float, bool, float]] = []
     n_gt_total = 0
     count_true: list[float] = []
     count_pred: list[float] = []
     for frame, gts in gt_by_frame.items():
         preds = pred_by_frame.get(frame, [])
-        res, n_gt = match_boxes(preds, gts, iou_threshold)
+        if border_margin > 0:
+            res, n_gt, n_pred = _match_ignoring_border(preds, gts, iou_threshold, border_margin, image_hw)
+        else:
+            (res, n_gt), n_pred = match_boxes(preds, gts, iou_threshold), len(preds)
         all_results.extend(res)
         n_gt_total += n_gt
         count_true.append(float(n_gt))
-        count_pred.append(float(len(preds)))
+        count_pred.append(float(n_pred))
 
     tp = sum(1 for _, ok, _ in all_results if ok)
     fp = len(all_results) - tp
@@ -154,6 +205,7 @@ def evaluate_detections(
     return {
         "frames_evaluated": len(gt_by_frame),
         "iou_threshold": iou_threshold,
+        "border_margin": border_margin,
         "tp": tp,
         "fp": fp,
         "fn": fn,

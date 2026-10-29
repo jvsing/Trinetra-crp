@@ -39,14 +39,18 @@ Upload a video or use the bundled VISEM-Tracking sample; watch the 11-stage pipe
 On the bundled VISEM-Tracking video 11 clip, against expert bounding boxes (IoU ≥ 0.3, one-to-one
 matching), on held-out source frames 700–1399, every 5th (140 frames):
 
-| Detector | Precision | Recall | F1 | Mean IoU | AP | CPU ms/frame |
+| Detector | Precision | Recall | F1 | AP | Count MAE | CPU ms/frame |
 |---|---|---|---|---|---|---|
-| **Trained YOLO11s** (default) | **0.744** | **0.861** | **0.798** | 0.660 | **0.752** | 162 |
-| Classical baseline (top-hat heuristic) | 0.679 | 0.749 | 0.712 | 0.643 | 0.636 | 3.7 |
+| **Trained YOLO11s** (default) | **0.808** | **0.886** | **0.845** | **0.809** | **3.64** | 88 |
+| Classical baseline (top-hat heuristic) | 0.679 | 0.749 | 0.712 | 0.636 | 3.99 | 2.3 |
 
-Video 11 was never used to train the model. The classical detector's 4 parameters were tuned on frames 0–699
-(`python scripts/tune_heuristic.py`). Reproduce the table with `python training/evaluate.py`, which writes
-`weights/evaluation.json`. Training data, the second frame range and limitations are in `weights/MODEL_CARD.md`.
+Video 11 was never used to train the model. The trained model runs at the confidence threshold 0.425
+(`weights/sperm_yolo11s.json`), and the classical detector's 4 parameters were set by
+`python scripts/tune_heuristic.py`; both were chosen on frames 0–699, not the frames scored here.
+With objects centred within 20 px of the edge left out of the score (the annotators mostly skipped
+half-visible objects), the trained model reaches F1 0.885 and the baseline 0.715. Reproduce with
+`python training/evaluate.py --calibrate`, which writes `weights/evaluation.json`. Training data,
+the inference fix of 2026-10-29 (same weights) and limitations are in `weights/MODEL_CARD.md`.
 This is one video from one participant; it does not establish general accuracy.
 
 ## Dataset
@@ -111,7 +115,7 @@ and `python scripts/build_story_frames.py` rebuilds them after replacing a clip.
 ## Tests
 
 ```bash
-pytest                       # 101 tests: formulas, edge cases, pipeline, API, UI logic, three-page UI end-to-end
+pytest                       # 108 tests: formulas, edge cases, pipeline, API, UI logic, three-page UI end-to-end
 pytest --cov=trinetra.pipeline
 ```
 
@@ -128,7 +132,7 @@ pytest --cov=trinetra.pipeline
 | `scripts/` | Sample preparation, heuristic-detector tuning, frame extraction, story frames, `run_all.ps1` |
 | `scripts/report/` | Tooling that regenerates the minor-project report from real pipeline runs |
 | `training/` | Kaggle training script, local evaluation, and the record of the training run in `runs/v7/` |
-| `weights/` | The trained detector (`sperm_yolo11s.onnx`), its model card and `evaluation.json` |
+| `weights/` | The trained detector (`sperm_yolo11s.onnx`), its settings (`sperm_yolo11s.json`), model card and `evaluation.json` |
 | `tests/` | Unit, API and end-to-end UI tests |
 | `docs/report/` | Minor-project report (`.docx` + `.pdf`), its figures and data in `docs/report/assets/` |
 | `docs/design/` | UI audit and implementation notes, original specification and plan |
@@ -154,7 +158,8 @@ python scripts/report/finalize_docx.py     # Windows + Word: fills the table of 
 ## Limitations
 
 * The detector was trained on 17 videos and tested on one (video 11); accuracy on other videos and microscopes is
-  unmeasured. It merges sperm clusters into one detection and over-counts by about 6 per frame on the held-out frames.
+  unmeasured. It does not detect sperm clusters as such, and over the full frame it over-counts by about 4 per frame, mostly
+  half-visible objects at the edge.
 * Velocities are uncalibrated pixels/second; motility thresholds are heuristic.
 * Tracking is greedy nearest-centroid; in crowded fields identity switches are possible (track identity not validated against
   annotated IDs). Motility % on the sample differs from the same rules applied to expert tracks by 6.7 pp on average.

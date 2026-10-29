@@ -193,7 +193,7 @@ def run_analysis(
             ops = ["grayscale", "gaussian_blur(3)", f"white_tophat(ellipse {cfg.detector_params.tophat_kernel}px)",
                    f"threshold({cfg.detector_params.threshold})", f"morph_open({cfg.detector_params.open_kernel}px)"]
         else:
-            ops = ["grayscale → 3 channels", f"letterbox({detector.imgsz}px, grey 114)", "scale to 0–1"]
+            ops = ["grayscale → 3 channels", f"letterbox({detector.in_w}×{detector.in_h}px, grey 114 above)", "scale to 0–1"]
         result["preprocessing"] = {"detector_ops": ops, "preview_ops": ["grayscale", "clahe"]}
         end(current, "completed", " → ".join(ops))
 
@@ -216,7 +216,7 @@ def run_analysis(
             if detector.name == "classical_cv"
             else "Trained YOLO11s (VISEM-Tracking subset, ONNX); score = model confidence",
             "params": asdict(cfg.detector_params) if detector.name == "classical_cv"
-            else {"confidence": detector.conf, "nms_iou": detector.iou, "imgsz": detector.imgsz},
+            else {"confidence": detector.conf, "nms_iou": detector.iou, "input_hw": [detector.in_h, detector.in_w]},
             "fallback_reason": fallback_reason,
             "total": len(out.detections),
             "per_frame": counts,

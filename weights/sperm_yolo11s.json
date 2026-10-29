@@ -1,0 +1,14 @@
+{
+  "conf": 0.425,
+  "iou": 0.5,
+  "input_hw": [
+    480,
+    640
+  ],
+  "classes": [
+    "sperm"
+  ],
+  "temporal_offset_s": null,
+  "border_margin_px": 20,
+  "calibrated_on": "video 11 frames 0-695"
+}

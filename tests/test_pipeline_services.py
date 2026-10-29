@@ -87,6 +87,22 @@ class TestMetricFormulas:
         assert r["tp"] == r["fp"] == r["fn"] == 0
         assert r["precision"] is None and r["f1"] is None
 
+    def test_border_band_ignores_what_annotators_skipped(self):
+        # 100×200 frame, 20 px band. GT: one interior head, one border head nobody detected.
+        gts = {0: [(90, 40, 10, 10), (0, 40, 10, 10)]}
+        preds = {0: [((90, 40, 10, 10), 0.9),    # TP
+                     ((185, 80, 10, 10), 0.8),   # unlabelled object at the right edge: ignored
+                     ((140, 40, 10, 10), 0.7)]}  # interior, unmatched: FP
+        full = M.evaluate_detections(preds, gts, iou_threshold=0.5)
+        inner = M.evaluate_detections(preds, gts, iou_threshold=0.5, border_margin=20, image_hw=(100, 200))
+        assert (full["tp"], full["fp"], full["fn"]) == (1, 2, 1)
+        assert (inner["tp"], inner["fp"], inner["fn"]) == (1, 1, 0)  # border GT is not a miss
+        assert inner["count_mae"] == pytest.approx(1.0)  # 2 interior predictions vs 1 interior GT
+
+    def test_border_band_needs_the_image_size(self):
+        with pytest.raises(ValueError):
+            M.evaluate_detections({}, {0: []}, border_margin=20)
+
 
 # ------------------------------------------------------------------ trajectory + motility
 def _track(points, fps=10.0):
