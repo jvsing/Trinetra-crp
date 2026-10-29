@@ -1,6 +1,7 @@
 # Streamlit Community Cloud / local runtime for streamlit_app.py (versions verified locally, Python 3.12).
 streamlit==1.64.0
 opencv-python-headless==5.0.0.93
+onnxruntime==1.31.1
 numpy==2.5.2
 pandas==3.0.5
 matplotlib==3.11.2

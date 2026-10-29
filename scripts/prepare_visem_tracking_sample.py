@@ -3,7 +3,7 @@
 Reproducible recipe (run once, outputs are committed under ``samples/``):
 
 1. Raw video: ``11_09.01.23_JMA.avi`` from the VISEM dataset (the local
-   ``11_09.01.23_JMA.avi.zip``). VISEM-Tracking video ``11`` is the first 30 s
+   ``data/raw/11_09.01.23_JMA.avi.zip``). VISEM-Tracking video ``11`` is the first 30 s
    (frames 0–1469) of this recording.
 2. Annotations: ``data/json_per_video/11.json`` from the Hugging Face mirror
    of VISEM-Tracking (``sperm-net/VISEM-Tracking``, CC BY 4.0).
@@ -14,7 +14,7 @@ Reproducible recipe (run once, outputs are committed under ``samples/``):
 Usage::
 
     python scripts/prepare_visem_tracking_sample.py \
-        --video _work/11_09.01.23_JMA.avi --labels _work/11.json --seconds 30
+        --video data/work/11_09.01.23_JMA.avi --labels data/work/11.json --seconds 30
 """
 
 from __future__ import annotations

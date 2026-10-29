@@ -4,7 +4,7 @@ The video the app plays **while an analysis runs**, so the screen is never idle.
 pipeline stages with **4 keyframe images and 3 videos**. The look is light and minimal, and it matches
 the Streamlit theme (`#f7f8fa` background, teal `#0d9488`).
 
-| Video | Frames | Stages it shows (in order, from `STAGES` in `backend/app/services/pipeline.py`) |
+| Video | Frames | Stages it shows (in order, from `STAGES` in `src/trinetra/pipeline/runner.py`) |
 |---|---|---|
 | **1 · Sample in** | K1 → K2 | ingestion · frame extraction · preprocessing |
 | **2 · Find & follow** | K2 → K3 | detection · tracking · motility · morphology |
@@ -120,10 +120,10 @@ and the lens turns to look at the viewer. Stillness.
 ## Export (ffmpeg)
 
 Install it once with `winget install Gyan.FFmpeg`. Put the clips in
-`frontend/advanced_frontend/loader/` and run:
+`web/story/loader/` and run:
 
 ```powershell
-cd frontend/advanced_frontend/loader
+cd web/story/loader
 foreach ($n in 1..3) {
   ffmpeg -y -i raw_video$n.mp4 -t 10 -vf scale=1280:-2 -an -c:v libvpx-vp9 -b:v 0 -crf 34 video$n.webm
 }

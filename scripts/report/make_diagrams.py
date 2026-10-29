@@ -1,6 +1,6 @@
 """Full-page diagrams for the report: layered project architecture and a swimlane activity (data-flow) diagram.
 
-Usage: python scripts/report/make_diagrams.py [assets_dir]      (default docs/report_assets)
+Usage: python scripts/report/make_diagrams.py [assets_dir]      (default docs/report/assets)
 Numbers shown in the data-flow diagram are read from result.json in the same folder.
 """
 
@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "report_assets"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "report" / "assets"
 plt.rcParams.update({"font.family": "Times New Roman"})
 RES = json.loads((OUT / "result.json").read_text(encoding="utf-8"))
 W, H = 100, 140  # drawing units; figure is 7.0 x 9.8 in, so 1 unit = 0.07 in both ways
@@ -128,7 +128,7 @@ def architecture():
         ("Sidebar settings", "fps, frames, thresholds"), ("Input & metadata", "sample or upload"),
         ("Live stage table", "progress of 11 stages"), ("Result tabs", "7 tabs of results"),
         ("Downloads", "PDF · JSON · CSV"), ("Session history", "earlier runs")]),
-        (42.25, "FastAPI REST backend", "backend/app/main.py", True, [
+        (42.25, "FastAPI REST backend", "trinetra/api/main.py", True, [
         ("/api/videos", "upload and validate"), ("/api/analysis", "create, status, results"),
         ("/api/reports", "generate, PDF, CSV"), ("jobs.py", "background pipeline"),
         ("/docs", "Swagger UI explorer"), ("ApiError", "JSON error codes")])]
@@ -143,7 +143,7 @@ def architecture():
 
     # orchestrator with the 11-stage pipeline strip
     container(ax, 2.5, 59.0, 95.0, 18.0, "orch", "ORCHESTRATOR")
-    t(ax, 9.2, 74.6, "pipeline.py  ·  run_analysis()", 6.6, NAVY, "bold", family=MONO)
+    t(ax, 9.2, 74.6, "runner.py  ·  run_analysis()", 6.6, NAVY, "bold", family=MONO)
     t(ax, 96.4, 74.6, "every stage ends completed, warning, skipped or failed", 5.9, MUTED, ha="right",
       style="italic")
     stages = ["Ingest", "Sample", "Preprocess", "Detect", "Track", "Motility", "Morphology", "Evaluate",
@@ -214,7 +214,7 @@ def architecture():
 
 # ------------------------------------------------------------------ swimlane activity diagram
 LANES = [("Researcher\n(user)", "#e3f2fd", "#1e88e5"), ("Web interface\n(Streamlit / FastAPI)", "#f3e5f5", "#8e24aa"),
-         ("Pipeline orchestrator\n(pipeline.py)", "#fff3e0", "#fb8c00"), ("Analysis services\n(services/*.py)", "#e8f5e9", "#43a047"),
+         ("Pipeline orchestrator\n(runner.py)", "#fff3e0", "#fb8c00"), ("Analysis services\n(pipeline/*.py)", "#e8f5e9", "#43a047"),
          ("Data stores and\nexternal services", "#eceff1", "#546e7a")]
 LX = [10, 30, 50, 70, 90]
 BW, BH = 17.0, 4.8

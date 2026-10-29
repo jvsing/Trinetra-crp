@@ -7,24 +7,22 @@ network or need a secret. Uploads can't be driven by AppTest; their validation i
 from __future__ import annotations
 
 import os
-import sys
-from pathlib import Path
 
 import pytest
 
-# Allow running from a clean `pip install -r requirements.txt` env (no editable install).
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 APP = "../streamlit_app.py"
-WORKSPACE, RESULTS, REPORTS = "app_pages/workspace.py", "app_pages/results.py", "app_pages/reports.py"
+WORKSPACE = "src/trinetra/ui/pages/workspace.py"
+RESULTS = "src/trinetra/ui/pages/results.py"
+REPORTS = "src/trinetra/ui/pages/reports.py"
 
 
 @pytest.fixture()
 def no_llm_key(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "")
-    from app.config import get_settings
+    from trinetra.config import get_settings
 
     get_settings.cache_clear()
     yield

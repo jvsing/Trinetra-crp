@@ -1,0 +1,220 @@
+{
+  "videos": {
+    "11": {
+      "split": "test",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 10776,
+        "1": 542
+      }
+    },
+    "12": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 6892,
+        "1": 294,
+        "2": 680
+      }
+    },
+    "13": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 12238,
+        "2": 294
+      }
+    },
+    "14": {
+      "split": "val",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 1007,
+        "1": 144
+      }
+    },
+    "15": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 4737,
+        "1": 156,
+        "2": 156
+      }
+    },
+    "19": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 5394,
+        "1": 1176,
+        "2": 34
+      }
+    },
+    "21": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 5916,
+        "2": 592
+      }
+    },
+    "22": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 3200
+      }
+    },
+    "23": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 573,
+        "2": 73
+      }
+    },
+    "24": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 18320,
+        "1": 1176
+      }
+    },
+    "29": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 870,
+        "1": 91
+      }
+    },
+    "30": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 3211
+      }
+    },
+    "35": {
+      "split": "train",
+      "frames_total": 288,
+      "frames_used": 288,
+      "boxes_by_original_class": {
+        "0": 8697,
+        "2": 466
+      }
+    },
+    "36": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 13015,
+        "2": 294
+      }
+    },
+    "38": {
+      "split": "val",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 3366
+      }
+    },
+    "47": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 1459,
+        "2": 148
+      }
+    },
+    "52": {
+      "split": "train",
+      "frames_total": 288,
+      "frames_used": 288,
+      "boxes_by_original_class": {
+        "0": 2687,
+        "1": 202,
+        "2": 700
+      }
+    },
+    "54": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 7671,
+        "1": 588,
+        "2": 200
+      }
+    },
+    "60": {
+      "split": "train",
+      "frames_total": 294,
+      "frames_used": 294,
+      "boxes_by_original_class": {
+        "0": 3878,
+        "2": 200
+      }
+    },
+    "82": {
+      "split": "train",
+      "frames_total": 300,
+      "frames_used": 300,
+      "boxes_by_original_class": {
+        "0": 8608,
+        "2": 586
+      }
+    }
+  },
+  "splits": {
+    "train": {
+      "images": 4992,
+      "boxes": 115472,
+      "class_0": 107366,
+      "class_1": 3683,
+      "class_2": 4423
+    },
+    "val": {
+      "images": 588,
+      "boxes": 4517,
+      "class_0": 4373,
+      "class_1": 144
+    },
+    "test": {
+      "images": 294,
+      "boxes": 11318,
+      "class_0": 10776,
+      "class_1": 542
+    }
+  },
+  "stride": 5,
+  "classes_merged_into": "sperm",
+  "original_class_names": {
+    "0": "sperm",
+    "1": "sperm cluster",
+    "2": "small or pinhead sperm"
+  },
+  "ultralytics": "8.4.191",
+  "torch": "2.11.0+cu128",
+  "gpus": [
+    "Tesla T4",
+    "Tesla T4"
+  ]
+}

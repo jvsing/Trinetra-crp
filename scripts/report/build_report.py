@@ -1,4 +1,4 @@
-"""Build the minor-project report (.docx) from measured results and figures in docs/report_assets/.
+"""Build the minor-project report (.docx) from measured results and figures in docs/report/assets/.
 
 Usage: python scripts/report/build_report.py [assets_dir] [output.docx]
 Then run scripts/report/finalize_docx.py (Windows + Word) to fill in the table of contents.
@@ -18,8 +18,8 @@ from docx.shared import Inches, Pt, RGBColor
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-A = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "report_assets"
-OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "docs" / "Semen_Analysis_Minor_Project_Report.docx"
+A = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "report" / "assets"
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "docs" / "report" / "Semen_Analysis_Minor_Project_Report.docx"
 
 RES = json.loads((A / "result.json").read_text(encoding="utf-8"))
 EXT = json.loads((A / "extra.json").read_text())

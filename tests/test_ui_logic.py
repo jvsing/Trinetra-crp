@@ -2,20 +2,15 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-for p in (ROOT / "backend", ROOT):
-    sys.path.insert(0, str(p))
 pytest.importorskip("streamlit")
 
-from app.services.pipeline import AnalysisConfig, AnalysisOutput  # noqa: E402
+from trinetra.pipeline.runner import AnalysisConfig, AnalysisOutput  # noqa: E402
 
-from ui import present as P  # noqa: E402
-from ui import state as S  # noqa: E402
+from trinetra.ui import present as P  # noqa: E402
+from trinetra.ui import state as S  # noqa: E402
 
 # ------------------------------------------------------------------ input validation
 
@@ -76,7 +71,7 @@ def test_settings_defaults_match_the_original_ui():
     assert (v["cfg_sampling_fps"], v["cfg_max_frames"], v["cfg_start_s"]) == (10, 300, 0.0)
     assert (v["cfg_threshold"], v["cfg_tophat"], v["cfg_max_dist"], v["cfg_min_len"]) == (75, 11, 25, 5)
     assert (v["cfg_imm_vsl"], v["cfg_imm_vcl"], v["cfg_prog_vsl"], v["cfg_prog_str"]) == (4.0, 12.0, 20.0, 0.5)
-    assert v["cfg_engine"] == S.ENGINE_CLASSICAL and v["cfg_morphology"] and v["cfg_llm"]
+    assert v["cfg_engine"] == S.ENGINE_YOLO and v["cfg_morphology"] and v["cfg_llm"]
     assert S.changed_settings(v) == []
 
 

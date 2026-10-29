@@ -25,7 +25,7 @@ Upload a video or use the bundled VISEM-Tracking sample; watch the 11-stage pipe
 |---|---|---|
 | Validation & metadata | OpenCV decode check; resolution, FPS, frame count, codec, duration | Real measurement |
 | Frame sampling | Streams a contiguous window at the chosen rate (never loads the whole video) | Real |
-| Detection | White top-hat → threshold → connected components on sperm heads | **Real, image-derived, but a heuristic (untrained) detector** |
+| Detection | YOLO11s fine-tuned on a VISEM-Tracking subset, run with onnxruntime (`weights/MODEL_CARD.md`); the classical top-hat detector is the fallback and an option in the UI | **Trained model**, scored on one held-out video |
 | Tracking | Greedy nearest-centroid linking with gap tolerance | Real |
 | Kinematics | Path length, displacement, straightness, VCL, VSL in **px/s** | Real (uncalibrated units) |
 | Motility classes | Explicit, configurable VSL/VCL/straightness thresholds | Heuristic, not WHO-validated |
@@ -36,15 +36,22 @@ Upload a video or use the bundled VISEM-Tracking sample; watch the 11-stage pipe
 
 ## Measured detector accuracy
 
-On the bundled VISEM-Tracking video 11 clip, against expert bounding boxes (IoU ≥ 0.3, one-to-one matching):
+On the bundled VISEM-Tracking video 11 clip, against expert bounding boxes (IoU ≥ 0.3, one-to-one
+matching), on held-out source frames 700–1399, every 5th (140 frames):
 
-| Split | Frames | Precision | Recall | F1 | Mean IoU | AP |
+| Detector | Precision | Recall | F1 | AP | Count MAE | CPU ms/frame |
 |---|---|---|---|---|---|---|
-| Tuning (source frames 0–699, every 5th) | 140 | 0.681 | 0.825 | 0.746 | 0.674 | — |
-| **Held-out (source frames 700–1399, every 5th)** | 140 | **0.679** | **0.749** | **0.712** | 0.643 | 0.637 |
+| **Trained YOLO11s** (default) | **0.808** | **0.886** | **0.845** | **0.809** | **3.64** | 88 |
+| Classical baseline (top-hat heuristic) | 0.679 | 0.749 | 0.712 | 0.636 | 3.99 | 2.3 |
 
-Reproduce with `python scripts/tune_detector.py`. Only 4 parameters were tuned (top-hat kernel, threshold,
-min area, box padding). This is one video from one participant; it does not establish general accuracy.
+Video 11 was never used to train the model. The trained model runs at the confidence threshold 0.425
+(`weights/sperm_yolo11s.json`), and the classical detector's 4 parameters were set by
+`python scripts/tune_heuristic.py`; both were chosen on frames 0–699, not the frames scored here.
+With objects centred within 20 px of the edge left out of the score (the annotators mostly skipped
+half-visible objects), the trained model reaches F1 0.885 and the baseline 0.715. Reproduce with
+`python training/evaluate.py --calibrate`, which writes `weights/evaluation.json`. Training data,
+the inference fix of 2026-10-29 (same weights) and limitations are in `weights/MODEL_CARD.md`.
+This is one video from one participant; it does not establish general accuracy.
 
 ## Dataset
 
@@ -56,7 +63,7 @@ min area, box padding). This is one video from one participant; it does not esta
   Rebuild with `python scripts/prepare_visem_tracking_sample.py --video <avi> --labels <11.json>`.
 * **Subset size:** 1 of the 20 annotated VISEM-Tracking videos (5 %), 30 s of 1 of VISEM's 85 participants.
   Results do **not** represent the full datasets.
-* Raw VISEM videos (the root `*.avi.zip`, 1.1 GB) and extracted frames (`dataset/`) are kept out of git.
+* Raw VISEM videos (`data/raw/*.avi.zip`, 1.1 GB) and extracted frames (`data/raw/frames/`) are kept out of git.
 
 ## Run locally
 
@@ -69,24 +76,24 @@ cp .env.example .env                # optionally set GROQ_API_KEY
 streamlit run streamlit_app.py
 ```
 
-FastAPI backend (optional): `cd backend && uvicorn app.main:app --reload` → http://127.0.0.1:8000/docs.
+FastAPI backend (optional): `uvicorn trinetra.api.main:app --reload` → http://127.0.0.1:8000/docs.
 
 ### Everything at once, including the 3D scroll-story site (Windows)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\run_all.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\run_all.ps1
 ```
 
-This opens three windows (API on :8000, Streamlit on :8501, static sites on :5173) and then
-http://localhost:5173/advanced_frontend/: a five-chapter page that scrubs a 3D film as you scroll and
+This opens three windows (API on :8000, Streamlit on :8501, story site on :5173) and then
+http://localhost:5173/story/: a five-chapter page that scrubs a 3D film as you scroll and
 links into the running app. The hero video and scroll frames are built from the clips in
-`frontend/advanced_frontend/` (`shot_0`, `shot_bridge`, `shot_2` … `shot_5`); `run_all.ps1` builds them on first run,
+`web/story/` (`shot_0`, `shot_bridge`, `shot_2` … `shot_5`); `run_all.ps1` builds them on first run,
 and `python scripts/build_story_frames.py` rebuilds them after replacing a clip. The video prompts are in
 `docs/storytelling/trinetra-video-script.md`.
 
 ## Deploy to Streamlit Community Cloud
 
-1. Push this repository to GitHub (`.env`, `.streamlit/secrets.toml`, raw videos and `dataset/` are gitignored).
+1. Push this repository to GitHub (`.env`, `.streamlit/secrets.toml`, raw videos and `data/raw/` are gitignored).
 2. On share.streamlit.io → **Create app** → select the repo/branch, main file **`streamlit_app.py`**,
    Python **3.12**.
 3. **Advanced settings → Secrets**, paste:
@@ -102,14 +109,14 @@ and `python scripts/build_story_frames.py` rebuilds them after replacing a clip.
 |---|---|---|
 | `GROQ_API_KEY` | No (LLM falls back without it) | Groq API key — env, `.env`, or Streamlit Secrets. Never committed or displayed. |
 | `GROQ_MODEL` | No | Defaults to `openai/gpt-oss-20b` (current Groq production model). |
-| `YOLO_WEIGHTS` | No | Path to trained YOLO weights; the YOLO engine stays disabled when absent. |
+| `SPERM_WEIGHTS` | No | ONNX weights for the trained detector; defaults to `weights/sperm_yolo11s.onnx`. If the file is missing, analyses fall back to the classical detector and say so. |
 | `DATA_DIR`, `DB_PATH`, `UPLOADS_DIR`, `FRAMES_DIR` | No | FastAPI storage locations. |
 
 ## Tests
 
 ```bash
-pytest                       # 100 tests: formulas, edge cases, pipeline, API, UI logic, three-page UI end-to-end
-pytest --cov=backend/app/services
+pytest                       # 108 tests: formulas, edge cases, pipeline, API, UI logic, three-page UI end-to-end
+pytest --cov=trinetra.pipeline
 ```
 
 ## Project layout
@@ -117,26 +124,31 @@ pytest --cov=backend/app/services
 | Path | Contents |
 |---|---|
 | `streamlit_app.py` | Streamlit entry point: shared setup, header and routing for the three pages |
-| `app_pages/` | `workspace.py` (input, settings, run), `results.py` (one analysis), `reports.py` (session reports and exports) |
-| `ui/` | Design tokens and styles (`theme.css`), shared components, session state, display helpers, run loader |
-| `FRONTEND_AUDIT.md`, `FRONTEND_IMPLEMENTATION.md` | UI audit, architecture and refactor notes |
-| `backend/app/services/` | `video`, `preprocessing`, `detection`, `tracking`, `motility`, `morphology`, `metrics`, `visualization`, `reporting`, `llm`, `pipeline` |
-| `backend/app/api/` | FastAPI routers (`/api/videos`, `/api/analysis`, `/api/reports`) backed by the same pipeline |
+| `src/trinetra/` | The one installable package (`pip install -e .`); everything imports as `trinetra.*` |
+| `src/trinetra/pipeline/` | `video`, `preprocessing`, `detection`, `tracking`, `motility`, `morphology`, `metrics`, `visualization`, `reporting`, `llm`, and `runner` (the orchestrator); no web dependencies |
+| `src/trinetra/api/` | FastAPI app (`main.py`), routers in `routes/` (`/api/videos`, `/api/analysis`, `/api/reports`), `schemas/`, SQLModel tables in `db/`, jobs, storage and persistence; backed by the same pipeline |
+| `src/trinetra/ui/` | Streamlit UI: `pages/` (`workspace.py` input, settings, run; `results.py` one analysis; `reports.py` session reports and exports), shared components, session state, display helpers, and `assets/` (`theme.css` design tokens, `loader.html` run loader) |
 | `samples/` | Bundled VISEM-Tracking clip + ground truth |
-| `scripts/` | Sample preparation, detector tuning, frame extraction |
+| `scripts/` | Sample preparation, heuristic-detector tuning, frame extraction, story frames, `run_all.ps1` |
 | `scripts/report/` | Tooling that regenerates the minor-project report from real pipeline runs |
-| `docs/` | Minor-project report (`.docx` + `.pdf`), its figures and data in `docs/report_assets/` |
-| `frontend/` | Legacy static demo with **simulated** detections (superseded; kept for reference) |
-| `claude/` | Original specification and implementation plan |
+| `training/` | Kaggle training script, local evaluation, and the record of the training run in `runs/v7/` |
+| `weights/` | The trained detector (`sperm_yolo11s.onnx`), its settings (`sperm_yolo11s.json`), model card and `evaluation.json` |
+| `tests/` | Unit, API and end-to-end UI tests |
+| `docs/report/` | Minor-project report (`.docx` + `.pdf`), its figures and data in `docs/report/assets/` |
+| `docs/design/` | UI audit and implementation notes, original specification and plan |
+| `docs/storytelling/` | Video scripts for the story site and the run loader |
+| `web/story/` | 3D scroll-story site that the app links to as "How it works" |
+| `static/` | Files Streamlit serves at `app/static/` (the run-loader film) |
+| `data/` | Git-ignored runtime data: `uploads/`, `frames/`, `cache/`, plus `raw/` (VISEM zips, extracted frames) and `work/` (scratch) |
 
 ## Project report
 
-`docs/Semen_Analysis_Minor_Project_Report.docx` (and its PDF export) is the minor-project report. Every number,
+`docs/report/Semen_Analysis_Minor_Project_Report.docx` (and its PDF export) is the minor-project report. Every number,
 chart and screenshot in it comes from running this code on the bundled sample. To regenerate it:
 
 ```bash
-python scripts/report/run_results.py       # pipeline run + detector evaluation  -> _work/report/
-python scripts/report/make_figures.py      # charts, detector steps, pipeline figures -> docs/report_assets/
+python scripts/report/run_results.py       # pipeline run + detector evaluation  -> data/work/report/
+python scripts/report/make_figures.py      # charts, detector steps, pipeline figures -> docs/report/assets/
 python scripts/report/make_diagrams.py     # full-page architecture + swimlane data-flow diagrams
 python scripts/report/capture_ui.py        # optional: UI screenshots (app running on :8599, needs Chrome)
 python scripts/report/build_report.py      # writes the .docx
@@ -145,7 +157,9 @@ python scripts/report/finalize_docx.py     # Windows + Word: fills the table of 
 
 ## Limitations
 
-* Heuristic detector, not a trained model; accuracy measured on a single annotated video only.
+* The detector was trained on 17 videos and tested on one (video 11); accuracy on other videos and microscopes is
+  unmeasured. It does not detect sperm clusters as such, and over the full frame it over-counts by about 4 per frame, mostly
+  half-visible objects at the edge.
 * Velocities are uncalibrated pixels/second; motility thresholds are heuristic.
 * Tracking is greedy nearest-centroid; in crowded fields identity switches are possible (track identity not validated against
   annotated IDs). Motility % on the sample differs from the same rules applied to expert tracks by 6.7 pp on average.

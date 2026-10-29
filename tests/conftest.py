@@ -32,15 +32,15 @@ def app(tmp_path_factory):
     os.environ["UPLOADS_DIR"] = str(data_root / "uploads")
     os.environ["FRAMES_DIR"] = str(data_root / "frames")
 
-    from app.config import get_settings
+    from trinetra.config import get_settings
 
     get_settings.cache_clear()
 
-    from app.services.persistence import reset_engine
+    from trinetra.api.persistence import reset_engine
 
     reset_engine()
 
-    from app.main import create_app
+    from trinetra.api.main import create_app
 
     return create_app()
 

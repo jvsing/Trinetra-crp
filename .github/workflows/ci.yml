@@ -31,6 +31,6 @@ jobs:
       - name: Install
         run: pip install -e ".[dev]"
       - name: Lint (syntax errors and unused names)
-        run: ruff check backend tests streamlit_app.py ui app_pages scripts --select F,E9
+        run: ruff check src tests streamlit_app.py scripts training --select F,E9
       - name: Tests
         run: pytest -p no:cacheprovider -W ignore

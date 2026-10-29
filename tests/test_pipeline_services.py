@@ -10,14 +10,15 @@ import httpx
 import numpy as np
 import pytest
 
-from app.services import metrics as M
-from app.services.detection import ClassicalCVDetector, contour_features
-from app.services.llm import DISCLAIMER, ReportInterpreter
-from app.services.morphology import MorphologyConfig, classify, summarize_morphology
-from app.services.motility import IMMOTILE, NON_PROGRESSIVE, PROGRESSIVE, MotilityConfig, classify_track, summarize_motility
-from app.services.pipeline import AnalysisConfig, GroundTruth, run_analysis
-from app.services.tracking import CentroidTracker, Track, TrackPoint, compute_track_metrics
-from app.services.video import VideoValidationError, iter_sampled_frames, probe_video
+from trinetra.pipeline import metrics as M
+from trinetra.pipeline.detection import DEFAULT_WEIGHTS, ClassicalCVDetector, OnnxSpermDetector, contour_features
+from trinetra.pipeline.llm import DISCLAIMER, ReportInterpreter
+from trinetra.pipeline.morphology import MorphologyConfig, classify, summarize_morphology
+from trinetra.pipeline.motility import IMMOTILE, NON_PROGRESSIVE, PROGRESSIVE, MotilityConfig, classify_track, summarize_motility
+from trinetra.pipeline.reporting import limitations
+from trinetra.pipeline.runner import AnalysisConfig, GroundTruth, run_analysis
+from trinetra.pipeline.tracking import CentroidTracker, Track, TrackPoint, compute_track_metrics
+from trinetra.pipeline.video import VideoValidationError, iter_sampled_frames, probe_video
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "samples" / "visem_tracking_11_first30s.mp4"
@@ -86,6 +87,22 @@ class TestMetricFormulas:
         assert r["tp"] == r["fp"] == r["fn"] == 0
         assert r["precision"] is None and r["f1"] is None
 
+    def test_border_band_ignores_what_annotators_skipped(self):
+        # 100×200 frame, 20 px band. GT: one interior head, one border head nobody detected.
+        gts = {0: [(90, 40, 10, 10), (0, 40, 10, 10)]}
+        preds = {0: [((90, 40, 10, 10), 0.9),    # TP
+                     ((185, 80, 10, 10), 0.8),   # unlabelled object at the right edge: ignored
+                     ((140, 40, 10, 10), 0.7)]}  # interior, unmatched: FP
+        full = M.evaluate_detections(preds, gts, iou_threshold=0.5)
+        inner = M.evaluate_detections(preds, gts, iou_threshold=0.5, border_margin=20, image_hw=(100, 200))
+        assert (full["tp"], full["fp"], full["fn"]) == (1, 2, 1)
+        assert (inner["tp"], inner["fp"], inner["fn"]) == (1, 1, 0)  # border GT is not a miss
+        assert inner["count_mae"] == pytest.approx(1.0)  # 2 interior predictions vs 1 interior GT
+
+    def test_border_band_needs_the_image_size(self):
+        with pytest.raises(ValueError):
+            M.evaluate_detections({}, {0: []}, border_margin=20)
+
 
 # ------------------------------------------------------------------ trajectory + motility
 def _track(points, fps=10.0):
@@ -135,7 +152,7 @@ class TestMotility:
 
 class TestTracker:
     def test_links_moving_object_and_keeps_ids(self):
-        from app.services.detection import Detection
+        from trinetra.pipeline.detection import Detection
 
         tr = CentroidTracker(max_distance=10)
         for f in range(5):
@@ -146,7 +163,7 @@ class TestTracker:
         assert sorted(t.length for t in tracks) == [5, 5]
 
     def test_gap_beyond_distance_starts_new_track(self):
-        from app.services.detection import Detection
+        from trinetra.pipeline.detection import Detection
 
         tr = CentroidTracker(max_distance=5)
         tr.update([(0, Detection(0, 0, 0, 1, 1, 0.0, 0.0, 4, 0.5))], 0, 0.0)
@@ -198,6 +215,39 @@ class TestDetector:
         for d in dets:
             assert d.x >= 0 and d.y >= 0 and d.x + d.w <= 320 and d.y + d.h <= 240
             assert 0 <= d.score <= 1
+
+
+class TestTrainedDetector:
+    def test_missing_weights_reported_not_faked(self, tmp_path):
+        det = OnnxSpermDetector(tmp_path / "missing.onnx")
+        assert not det.available and "not found" in det.unavailable_reason
+        with pytest.raises(RuntimeError):
+            det.detect(np.zeros((48, 64), np.uint8), 0)
+
+    def test_pipeline_falls_back_to_classical_and_says_so(self, synthetic_video, tmp_path, monkeypatch):
+        monkeypatch.setenv("SPERM_WEIGHTS", str(tmp_path / "missing.onnx"))
+        r = run_analysis(synthetic_video, config=AnalysisConfig(sampling_fps=25, max_frames=20, enable_llm=False)).result
+        assert r["detection"]["detector"] == "classical_cv"
+        assert "not found" in r["detection"]["fallback_reason"]
+        assert {s["name"]: s["status"] for s in r["stages"]}["detection"] == "warning"
+
+    @pytest.mark.skipif(not (DEFAULT_WEIGHTS.is_file() and SAMPLE.exists()), reason="trained weights or sample missing")
+    def test_runs_on_a_real_frame(self):
+        cap = cv2.VideoCapture(str(SAMPLE))
+        ok, frame = cap.read()
+        cap.release()
+        assert ok
+        dets = OnnxSpermDetector().detect(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), 0)
+        assert len(dets) > 10  # ~38 annotated sperm per frame in this clip
+        h, w = frame.shape[:2]
+        for d in dets:
+            assert 0 <= d.x and 0 <= d.y and d.x + d.w <= w and d.y + d.h <= h
+            assert 0 < d.score <= 1
+
+    def test_limitations_name_the_detector_that_ran(self):
+        assert any("YOLO11s" in t for t in limitations("yolo"))
+        assert any("not a trained model" in t for t in limitations("classical_cv"))
+        assert not any("Detection uses" in t for t in limitations(None))  # detection never ran: claim neither
 
 
 # ------------------------------------------------------------------ video
@@ -267,7 +317,8 @@ class TestLLM:
 # ------------------------------------------------------------------ full pipeline
 class TestPipeline:
     def test_synthetic_video_end_to_end(self, synthetic_video):
-        out = run_analysis(synthetic_video, config=AnalysisConfig(sampling_fps=25, max_frames=40, enable_llm=False))
+        cfg = AnalysisConfig(sampling_fps=25, max_frames=40, detector="classical_cv", enable_llm=False)
+        out = run_analysis(synthetic_video, config=cfg)
         r = out.result
         assert r["status"] in ("completed", "warning"), r.get("error")
         statuses = {s["name"]: s["status"] for s in r["stages"]}
@@ -290,7 +341,7 @@ class TestPipeline:
 
     def test_blank_video_zero_detections_does_not_crash(self, tmp_path):
         path = _write_video(tmp_path / "blank.avi", blobs=())
-        r = run_analysis(path, config=AnalysisConfig(sampling_fps=25, enable_llm=False)).result
+        r = run_analysis(path, config=AnalysisConfig(sampling_fps=25, detector="classical_cv", enable_llm=False)).result
         assert r["status"] == "warning"
         st = {s["name"]: s["status"] for s in r["stages"]}
         assert st["detection"] == "warning" and st["report_generation"] == "completed"

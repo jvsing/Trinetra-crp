@@ -12,13 +12,12 @@ that every model from spec §39:
 
 from __future__ import annotations
 
-import hashlib
 import json
 from uuid import uuid4
 
 import pytest
 
-from app.models import (
+from trinetra.api.db import (
     Analysis,
     AnalysisMode,
     AnalysisStatus,
@@ -41,9 +40,8 @@ from app.models import (
     Track,
     TrackPosition,
     VideoMetadata,
-    demo_seed,
 )
-from app.schemas import (
+from trinetra.api.schemas import (
     AnalysisCreateRequest,
     AnalysisCreateResponse,
     AnalysisListItem,
@@ -102,32 +100,6 @@ class TestSourceTagging:
     def test_source_type_values(self):
         """The three documented enum values must exist."""
         assert {s.value for s in SourceType} == {"real", "demo", "reference"}
-
-
-# ---------------------------------------------------------------------------
-# demo_seed determinism (spec §43)
-# ---------------------------------------------------------------------------
-
-
-class TestDemoSeed:
-    def test_same_inputs_same_seed(self):
-        s1 = demo_seed("video.avi", "analysis-1")
-        s2 = demo_seed("video.avi", "analysis-1")
-        assert s1 == s2
-
-    def test_different_inputs_different_seeds(self):
-        s1 = demo_seed("video.avi", "analysis-1")
-        s2 = demo_seed("video.avi", "analysis-2")
-        s3 = demo_seed("other.avi", "analysis-1")
-        assert len({s1, s2, s3}) == 3
-
-    def test_seed_matches_documented_formula(self):
-        """Pin the seed derivation: sha256(f"{video}:{analysis}")[:4]."""
-        video_id, analysis_id = "v", "a"
-        expected = int.from_bytes(
-            hashlib.sha256(f"{video_id}:{analysis_id}".encode()).digest()[:4], "big"
-        )
-        assert demo_seed(video_id, analysis_id) == expected
 
 
 # ---------------------------------------------------------------------------
@@ -344,14 +316,14 @@ class TestHttpSchemas:
 
 
 # ---------------------------------------------------------------------------
-# Smoke import (Phase 1 DoD: `python -c "from app.models import *"`)
+# Smoke import (Phase 1 DoD: `python -c "from trinetra.api.db import *"`)
 # ---------------------------------------------------------------------------
 
 
 def test_models_wildcard_import():
-    """Phase 1 DoD: ``from app.models import *`` imports cleanly."""
+    """Phase 1 DoD: ``from trinetra.api.db import *`` imports cleanly."""
     ns = {}
-    exec("from app.models import *", ns)
+    exec("from trinetra.api.db import *", ns)
     # Spot-check a handful of names exist.
     for name in (
         "Analysis", "Detection", "Track", "MotilityResult",

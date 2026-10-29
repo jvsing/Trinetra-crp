@@ -1,6 +1,6 @@
-"""One-off script: unzip each VISEM .avi.zip in the project root, sample
+"""One-off script: unzip each VISEM .avi.zip in data/raw/, sample
 frames at ~2 FPS (capped at 400 frames/video), and save them as JPEGs under
-dataset/<video_name>/frame_00001.jpg ... Cleans up the temp-extracted .avi
+data/raw/frames/<video_name>/frame_00001.jpg ... Cleans up the temp-extracted .avi
 afterward to avoid duplicating ~1GB of video on disk.
 """
 import cv2
@@ -10,8 +10,9 @@ import shutil
 import sys
 
 ROOT = Path(__file__).parent.parent
-DATASET_DIR = ROOT / "dataset"
-TMP_DIR = ROOT / "_tmp_extract"
+RAW_DIR = ROOT / "data" / "raw"
+DATASET_DIR = RAW_DIR / "frames"
+TMP_DIR = ROOT / "data" / "work" / "extract_tmp"
 SAMPLE_FPS = 2.0
 MAX_FRAMES_PER_VIDEO = 400
 
@@ -22,7 +23,7 @@ def process_zip(zip_path: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"[{video_name}] extracting archive...")
-    TMP_DIR.mkdir(exist_ok=True)
+    TMP_DIR.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(zip_path) as zf:
         members = zf.namelist()
         avi_member = next((m for m in members if m.lower().endswith(".avi")), members[0])
@@ -61,10 +62,10 @@ def process_zip(zip_path: Path):
 
 
 def main():
-    DATASET_DIR.mkdir(exist_ok=True)
-    zips = sorted(ROOT.glob("*.avi.zip"))
+    DATASET_DIR.mkdir(parents=True, exist_ok=True)
+    zips = sorted(RAW_DIR.glob("*.avi.zip"))
     if not zips:
-        print("No .avi.zip files found in project root.")
+        print(f"No .avi.zip files found in {RAW_DIR}.")
         return
     for z in zips:
         process_zip(z)
