@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 import pandas as pd
 import streamlit as st
-from trinetra.pipeline.reporting import ATTRIBUTION, DISCLAIMER, LIMITATIONS
+from trinetra.pipeline.reporting import ATTRIBUTION, DISCLAIMER, limitations
 
 from trinetra.ui import components as ui
 from trinetra.ui import state as S
@@ -370,6 +370,6 @@ with tabs[5]:
     tab_technical(entry)
 
 with st.expander("Limitations and research disclaimer", icon=":material/info:"):
-    st.markdown("\n".join(f"- {t}" for t in LIMITATIONS))
+    st.markdown("\n".join(f"- {t}" for t in limitations((r.get("detection") or {}).get("detector"))))
     st.markdown(f"**{DISCLAIMER}**")
     st.caption(ATTRIBUTION)

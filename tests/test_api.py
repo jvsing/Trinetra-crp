@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import cv2
 import numpy as np
+import pytest
 
 from trinetra.config import get_settings
 from trinetra.api.jobs import PIPELINE_STAGE_NAMES
@@ -45,6 +46,13 @@ def _video_bytes(frames: int = 30) -> bytes:
 
 
 VIDEO_BYTES = _video_bytes()
+
+
+@pytest.fixture(autouse=True)
+def _classical_detector(monkeypatch):
+    """The synthetic clip is drawn dots, not sperm: run the API on the classical fallback
+    (the trained model rightly ignores them)."""
+    monkeypatch.setenv("SPERM_WEIGHTS", str(Path(tempfile.gettempdir()) / "no-such-weights.onnx"))
 
 
 def _upload(client, name: str = "clip.avi", content: bytes | None = None) -> dict:

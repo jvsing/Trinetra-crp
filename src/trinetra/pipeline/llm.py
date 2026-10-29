@@ -68,7 +68,9 @@ def build_llm_payload(result: dict) -> dict:
             if ev else "not available (no ground-truth annotations for this video)"
         ),
         "limitations": [
-            "Heuristic image-processing detector, not a trained model",
+            "Trained YOLO11s detector, tested on one held-out video only; clusters count as one detection"
+            if result.get("detection", {}).get("detector") == "yolo"
+            else "Heuristic image-processing detector, not a trained model",
             "Velocities in uncalibrated pixels/second",
             "Morphology categories are coarse geometric heuristics, not WHO morphology",
             "Concentration and viability are not estimated from video",

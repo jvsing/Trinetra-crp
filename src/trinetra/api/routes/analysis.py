@@ -109,7 +109,7 @@ def get_analysis_frames(analysis_id: UUID, session: Session = Depends(persistenc
     ])
 
 
-@router.get("/{analysis_id}/detections", response_model=DetectionsResponse, summary="Detections (real, heuristic detector)")
+@router.get("/{analysis_id}/detections", response_model=DetectionsResponse, summary="Detections (trained model, or the classical fallback)")
 def get_analysis_detections(analysis_id: UUID, session: Session = Depends(persistence.get_session)) -> DetectionsResponse:
     row = _require_analysis(session, analysis_id)
     data = _load(row.detections_json)

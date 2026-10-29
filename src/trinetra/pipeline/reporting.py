@@ -24,7 +24,6 @@ VALIDATION_STATUS = "Not clinically validated"
 
 LIMITATIONS = [
     "This application is a research prototype and has not been clinically validated.",
-    "Detection uses a heuristic image-processing detector (white top-hat + threshold + connected components), not a trained model.",
     "Velocities are reported in pixels per second; no microscope calibration was supplied, so µm/s values cannot be derived.",
     "Tracking uses greedy nearest-centroid linking; identity switches between neighbouring cells in crowded fields are possible and track identity has not been validated against annotated track IDs.",
     "Motility classes use explicit heuristic thresholds (shown in the report), not WHO-validated CASA settings.",
@@ -32,6 +31,19 @@ LIMITATIONS = [
     "Sperm concentration and viability are not estimated from video in this prototype.",
     "Only a sampled window of the video is analysed (see Analysis Information).",
 ]
+
+DETECTOR_LIMITATIONS = {
+    "yolo": "Detection uses YOLO11s fine-tuned on 17 VISEM-Tracking videos and tested on one held-out video; accuracy on "
+            "other videos and microscopes is unmeasured, and a sperm cluster counts as one detection (weights/MODEL_CARD.md).",
+    "classical_cv": "Detection uses a heuristic image-processing detector (white top-hat + threshold + connected components), "
+                    "not a trained model.",
+}
+
+
+def limitations(detector: str | None) -> list[str]:
+    """The fixed limitations, with the line for the detector that actually ran second."""
+    line = DETECTOR_LIMITATIONS.get(detector or "")
+    return [LIMITATIONS[0], *([line] if line else []), *LIMITATIONS[1:]]
 
 DISCLAIMER = (
     "RESEARCH DISCLAIMER: Results are produced by an experimental research prototype for educational and "
@@ -133,7 +145,7 @@ def build_report(result: dict) -> dict:
                         "disabled": "Disabled"}.get(interp.get("source"), "—"), "label"),
             ("Interpretation", interp.get("text") or "Not generated.", "llm" if interp.get("source") == "groq" else "template"),
         ]),
-        ("12. Limitations", [(f"L{i + 1}", t, "label") for i, t in enumerate(LIMITATIONS)]),
+        ("12. Limitations", [(f"L{i + 1}", t, "label") for i, t in enumerate(limitations(det.get("detector")))]),
         ("13. Research Disclaimer", [("Disclaimer", DISCLAIMER, "label")]),
         ("14. Dataset Attribution", [("Attribution", ATTRIBUTION, "label")]),
     ]

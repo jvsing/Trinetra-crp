@@ -15,6 +15,7 @@ from trinetra.pipeline.detection import DEFAULT_WEIGHTS, ClassicalCVDetector, On
 from trinetra.pipeline.llm import DISCLAIMER, ReportInterpreter
 from trinetra.pipeline.morphology import MorphologyConfig, classify, summarize_morphology
 from trinetra.pipeline.motility import IMMOTILE, NON_PROGRESSIVE, PROGRESSIVE, MotilityConfig, classify_track, summarize_motility
+from trinetra.pipeline.reporting import limitations
 from trinetra.pipeline.runner import AnalysisConfig, GroundTruth, run_analysis
 from trinetra.pipeline.tracking import CentroidTracker, Track, TrackPoint, compute_track_metrics
 from trinetra.pipeline.video import VideoValidationError, iter_sampled_frames, probe_video
@@ -226,6 +227,11 @@ class TestTrainedDetector:
         for d in dets:
             assert 0 <= d.x and 0 <= d.y and d.x + d.w <= w and d.y + d.h <= h
             assert 0 < d.score <= 1
+
+    def test_limitations_name_the_detector_that_ran(self):
+        assert any("YOLO11s" in t for t in limitations("yolo"))
+        assert any("not a trained model" in t for t in limitations("classical_cv"))
+        assert not any("Detection uses" in t for t in limitations(None))  # detection never ran: claim neither
 
 
 # ------------------------------------------------------------------ video
