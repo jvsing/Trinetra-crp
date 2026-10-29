@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import shutil
-from pathlib import Path
 
 from ultralytics import YOLO
 
