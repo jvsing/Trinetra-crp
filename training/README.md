@@ -8,6 +8,7 @@ exported to ONNX and run with onnxruntime. This folder holds everything needed t
 |---|---|
 | `kaggle_train.py` | The whole training run on a Kaggle GPU: builds the dataset subset, trains, scores, exports ONNX |
 | `evaluate.py` | Scores the trained model and the classical baseline on the bundled video 11 with the pipeline's own metric |
+| `runs/v7/` | Record of the run that produced `weights/sperm_yolo11s.onnx`: settings, per-epoch results, data summary, validator metrics |
 
 ## The data subset
 
@@ -26,9 +27,12 @@ exported to ONNX and run with onnxruntime. This folder holds everything needed t
 
 ## Reproduce
 
-1. On Kaggle, create a notebook, attach the dataset `vlbthambawita/visemtracking`, turn on a GPU
-   (T4) and internet, paste `kaggle_train.py` and run it. Training is capped at 3 hours, so the
-   run finishes in under 4.
+1. On Kaggle, create a notebook, turn on a GPU (T4) and internet, paste `kaggle_train.py` and run
+   it. Kaggle grants a GPU and internet only to phone-verified accounts. If VISEM-Tracking is attached as an input
+   it is used. Otherwise the script downloads the official zip from Zenodo (6.3 GB, about 30 min)
+   and keeps only the frames it needs. Training is capped at 3 hours, so the run finishes in under 4.
+   The recorded run stopped early after 46 epochs (0.88 h), keeping epoch 16. Note that
+   `train_seconds` in its `metrics.json` includes the download.
 2. Download `/kaggle/working/export/` and copy `sperm_yolo11s.onnx` into `weights/`.
 3. Score it locally:
 

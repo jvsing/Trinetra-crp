@@ -1,0 +1,73 @@
+{
+  "video": "VISEM-Tracking video 11 (bundled sample, never seen in training)",
+  "iou_threshold": 0.3,
+  "confidence_threshold": 0.25,
+  "splits": {
+    "held_out": {
+      "frames": 140,
+      "trained_yolo11s": {
+        "precision": 0.7435,
+        "recall": 0.8611,
+        "f1": 0.798,
+        "mean_iou_matched": 0.6605,
+        "average_precision": 0.7516,
+        "count_mae": 5.8571,
+        "count_r2": -31.4036,
+        "mean_gt_per_frame": 37.0357,
+        "mean_pred_per_frame": 42.8929,
+        "tp": 4465,
+        "fp": 1540,
+        "fn": 720,
+        "ms_per_frame": 162.0
+      },
+      "classical_baseline": {
+        "precision": 0.6791,
+        "recall": 0.7491,
+        "f1": 0.7124,
+        "mean_iou_matched": 0.643,
+        "average_precision": 0.6363,
+        "count_mae": 3.9857,
+        "count_r2": -18.6657,
+        "mean_gt_per_frame": 37.0357,
+        "mean_pred_per_frame": 40.85,
+        "tp": 3884,
+        "fp": 1835,
+        "fn": 1301,
+        "ms_per_frame": 3.7
+      }
+    },
+    "early": {
+      "frames": 140,
+      "trained_yolo11s": {
+        "precision": 0.8379,
+        "recall": 0.9337,
+        "f1": 0.8832,
+        "mean_iou_matched": 0.6742,
+        "average_precision": 0.8471,
+        "count_mae": 4.6,
+        "count_r2": -12.5153,
+        "mean_gt_per_frame": 40.2143,
+        "mean_pred_per_frame": 44.8143,
+        "tp": 5257,
+        "fp": 1017,
+        "fn": 373,
+        "ms_per_frame": 150.5
+      },
+      "classical_baseline": {
+        "precision": 0.681,
+        "recall": 0.8247,
+        "f1": 0.746,
+        "mean_iou_matched": 0.6738,
+        "average_precision": 0.6604,
+        "count_mae": 8.4857,
+        "count_r2": -43.2539,
+        "mean_gt_per_frame": 40.2143,
+        "mean_pred_per_frame": 48.7,
+        "tp": 4643,
+        "fp": 2175,
+        "fn": 987,
+        "ms_per_frame": 3.6
+      }
+    }
+  }
+}
