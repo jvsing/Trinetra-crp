@@ -408,11 +408,16 @@ def add_pseudo_labels(data_yaml: Path, exp: dict, clips_base: Path) -> Path:
 
 
 # ------------------------------------------------------------------ training and export
+MULTI_GPU = True  # set to False for the rest of the session if multi-GPU training fails once
+
+
 def device():
     import torch
 
     n = torch.cuda.device_count()
-    return [0, 1] if n >= 2 else 0 if n == 1 else "cpu"  # DDP on both T4s; batch must divide by the GPU count
+    if n >= 2 and MULTI_GPU:
+        return [0, 1]  # DDP on both T4s; batch must divide by the GPU count
+    return 0 if n else "cpu"
 
 
 def native_hw(imgsz: int, frame_hw=(480, 640)) -> tuple[int, int]:
@@ -442,6 +447,7 @@ def predict_valtest(weights: Path, data_dir: Path, imgsz: int) -> dict:
 
 
 def run_experiment(exp: dict, root: Path, summary: dict, clips_base: Path) -> dict:
+    global MULTI_GPU
     from ultralytics import YOLO
 
     t = time.time()
@@ -454,9 +460,16 @@ def run_experiment(exp: dict, root: Path, summary: dict, clips_base: Path) -> di
         args["hsv_v"] = summary["brightness"]["hsv_v_auto"]
     if kind == "temporal":
         args.update(hsv_h=0.0, hsv_s=0.0)  # the channels are different frames; colour jitter would mix them
-    model = YOLO(args.pop("model"))
-    model.train(data=str(data_yaml), project=str(WORK / "runs"), name=exp["id"], exist_ok=True, device=device(),
-                plots=True, **args)
+    weights, dev = args.pop("model"), device()
+    train = dict(data=str(data_yaml), project=str(WORK / "runs"), name=exp["id"], exist_ok=True, plots=True, **args)
+    try:
+        YOLO(weights).train(device=dev, **train)
+    except Exception as e:  # multi-GPU training is the least tested path: fall back to one GPU for the session
+        if not isinstance(dev, list):
+            raise
+        log(f"multi-GPU training failed ({type(e).__name__}: {e}); retrying {exp['id']} on one GPU")
+        MULTI_GPU, dev = False, 0
+        YOLO(weights).train(device=dev, **train)
     run_dir = next((WORK / "runs").rglob(f"{exp['id']}/weights/last.pt")).parent.parent
     out = EXPORT / exp["id"]
     out.mkdir(parents=True, exist_ok=True)
@@ -474,7 +487,7 @@ def run_experiment(exp: dict, root: Path, summary: dict, clips_base: Path) -> di
     shutil.move(onnx, out / f"{exp['id']}.onnx")
     return {"id": exp["id"], "status": "done", "note": exp.get("note"), "labels": exp["labels"], "input": kind,
             "train_hours": round(train_h, 3),
-            "total_hours": round((time.time() - t) / 3600, 3), "input_hw": [h, w],
+            "total_hours": round((time.time() - t) / 3600, 3), "input_hw": [h, w], "device": dev,
             "args": {k: v for k, v in args.items() if k not in ("project", "name")}}
 
 
