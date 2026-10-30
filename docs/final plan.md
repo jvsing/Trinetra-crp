@@ -342,6 +342,17 @@ Changes to `training/kaggle_train.py` (see T7):
 
 **Recipe R1** = E1 plus every S1 change that passed its gate.
 
+**S1 result (measured, 2026-10-30; `training/runs/EXPERIMENTS.md`).** No S1 change passed, so **R1 = E1**
+(merged labels, v7 augmentation).
+- E1 val macro interior F1 **0.906** (13: 0.963, 22: 0.966, 52: 0.788). Video 52 is the hard one.
+- δ_seed = 0.0043, so g stays at the floor (0.01 / 0.02). Per video the seed alone moved video 52 by 0.015,
+  more than g, so rule 3 can reject a real gain on one video by chance. Rule 3 stays as written; a
+  candidate that fails only rule 3 on video 52 gets a second seed before it is dropped.
+- E3 (three classes): −0.006, and cluster recall 0.00 on val, so both of its gates fail. Labels stay merged.
+- E4 (scale 0.5, hsv_v 0.5): +0.0025, within noise. Dropped.
+- The calibrated confidence ranged 0.10–0.275 across runs. The F1 curve is flat there, so the
+  threshold choice costs little.
+
 ### Session S2: resolution (decisive) and model size
 
 | ID | Hypothesis | Exact change | Compared against | Cost (est.) | Gate |
@@ -454,7 +465,7 @@ If R3 is temporal, the pseudo images are temporal stacks too, built from the sam
 | YOLO11m vs s | 2.5× | FLOPs 68.1 vs 21.6 G (3.15×); T4-TensorRT 4.7 vs 2.5 ms (1.88×) [U1]. Training includes the backward pass, so I take the middle |
 | P2 head | 1.35× | +33 % FLOPs for `yolo26s-p2` vs `yolo26s` [S20, S21b]; +29 % on VisDrone [S16] |
 | Temporal input | 1.0× | Only the input data changes; first-conv cost is the same |
-| DDP on 2×T4 | 1.7× on the training part only (validation runs on rank 0) | R3 §4 estimates 1.6–1.9×. **Not measured.** A risk with Kaggle's few vCPUs (data loading); E1 measures it |
+| DDP on 2×T4 | 1.7× on the training part only (validation runs on rank 0) | R3 §4 estimates 1.6–1.9×. **Measured in S1:** DDP ran on both GPUs, 36–37 s per epoch at 640 (estimate 35.7 s) |
 
 **Formula:**
 `s/epoch = N_train × 13.18 ms × size × model ÷ 1.7 + N_val × 4.39 ms × size × model`,
@@ -480,6 +491,11 @@ with N_train = 4,110 and N_val = 876.
 - So download + extraction + dataset build = **1,949 s ≈ 32.5 min**.
 - Pip install runs before the timer: +1–2 min (estimate).
 - **Plan with 0.55 h per session.** Kaggle counts session time, so this overhead uses quota.
+- **Measured in S1:** download 6.32 GB in 239 s, dataset build 2 s; the first run started at 292 s. Overhead is
+  **≈ 0.1 h per session**, not 0.55 h (Zenodo was much faster than during v7). Each s@640 run took
+  0.65 h including export and prediction (estimate 0.60). S1 took 2.68 h in total (estimate 2.95).
+- **Quota is charged per session hour, not per GPU:** S1 used 9,655 s of quota for a 2.68 h (9,648 s) session
+  on two T4s.
 
 **Saving that overhead.**
 - If the session is started from the Kaggle **website** with the dataset `vlbthambawita/visemtracking` added as input, the existing `video_root_under("/kaggle/input")` finds it and skips the download.
@@ -508,7 +524,7 @@ with N_train = 4,110 and N_val = 876.
 | Session | Runs | Hours (est., DDP) | Suggested window | Quota week |
 |---|---|---|---|---|
 | — | Phase 0 and Phase 1 (local code) | 0 | 29–30 Oct | — |
-| S1 | E1, E2, E3, E4 | 2.95 | 30 Oct (before 31 Oct 00:00 UTC) | Current week: 1.46 used + 2.95 = 4.4 of 30 |
+| S1 | E1, E2, E3, E4 | 2.95 (**measured 2.68**) | 30 Oct (done) | Current week: 4.14 of 30 h used after S1 |
 | S2 | E5, E6, E7 (+E8) | 3.03 (4.52) | 31 Oct – 1 Nov | New week (30 h) |
 | S3 | E9 (+E10) | 1.25–2.97 | 1–2 Nov | New week |
 | S4 | Teacher + E11 | 2.11–4.14 | 2–3 Nov | New week |
