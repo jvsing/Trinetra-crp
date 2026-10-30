@@ -125,3 +125,13 @@ class TestScorer:
         assert sr.decide(val(0.83, 0.82, 0.80), ref, costly=False)["keep"]       # +0.017, 2 of 3 better
         assert not sr.decide(val(0.83, 0.82, 0.80), ref, costly=True)["keep"]    # below the 0.02 gate
         assert not sr.decide(val(0.86, 0.80, 0.79), ref, costly=False)["keep"]   # only 1 of 3 better
+
+
+def test_valtest_images_skip_disk_cache_files(tmp_path):
+    for split in ("val", "test", "train"):
+        d = tmp_path / split / "images"
+        d.mkdir(parents=True)
+        for name in (f"{split}_frame_0.jpg", f"{split}_frame_0.npy", f"{split}_frame_5.png"):
+            (d / name).write_bytes(b"")
+    names = [p.name for p in kt.valtest_images(tmp_path)]
+    assert names == ["test_frame_0.jpg", "test_frame_5.png", "val_frame_0.jpg", "val_frame_5.png"]

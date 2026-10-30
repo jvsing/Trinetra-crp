@@ -43,7 +43,7 @@ from pathlib import Path, PurePosixPath
 import cv2
 import numpy as np
 
-SESSION = os.environ.get("TRINETRA_SESSION", "S2")
+SESSION = os.environ.get("TRINETRA_SESSION", "S2b")
 ULTRALYTICS_VERSION = "8.4.191"  # the version v7 was trained with
 ZENODO_URL = "https://zenodo.org/records/7293726/files/VISEM-Tracking.zip?download=1"  # official, CC BY 4.0
 STRIDE = 5  # 49.8 fps -> ~10 fps; neighbouring frames are near-duplicates
@@ -79,6 +79,11 @@ SESSIONS = {
         dict(id="E7", note="YOLO11n (3.5x cheaper)", labels="merged", model="yolo11n.pt", est_h=0.40),
         dict(id="E6", note="train and infer at 1024 (768x1024 ONNX)", labels="merged", imgsz=1024,
              cache="disk", est_h=1.65),  # RAM cache at 1024 needs ~2x 9.7 GB per DDP rank (plan §6.4)
+    ],
+    # S2's E6 trained but failed at prediction (the disk cache's .npy files were read as images); rerun alone.
+    "S2b": [
+        dict(id="E6", note="train and infer at 1024 (768x1024 ONNX)", labels="merged", imgsz=1024,
+             cache="disk", est_h=1.65),
     ],
     # S3-S5 are written after the previous session's gates (plan §5); each builds on the winning recipe.
     # A self-training experiment adds pseudo=dict(teacher=<experiment ID in this session, or a .pt path>,
@@ -435,11 +440,17 @@ def native_hw(imgsz: int, frame_hw=(480, 640)) -> tuple[int, int]:
     return int(h), imgsz
 
 
+def valtest_images(data_dir: Path) -> list[Path]:
+    """Val and test frames of a built dataset; cache="disk" leaves .npy files beside them, which are skipped."""
+    return sorted(p for split in ("val", "test") for p in (data_dir / split / "images").iterdir()
+                  if p.suffix in (".jpg", ".png"))
+
+
 def predict_valtest(weights: Path, data_dir: Path, imgsz: int) -> dict:
     from ultralytics import YOLO
 
     model = YOLO(str(weights))
-    images = sorted(p for split in ("val", "test") for p in (data_dir / split / "images").iterdir())
+    images = valtest_images(data_dir)
     out: dict = {}
     for i in range(0, len(images), 32):
         batch = images[i:i + 32]
