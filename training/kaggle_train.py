@@ -43,7 +43,7 @@ from pathlib import Path, PurePosixPath
 import cv2
 import numpy as np
 
-SESSION = os.environ.get("TRINETRA_SESSION", "S1")
+SESSION = os.environ.get("TRINETRA_SESSION", "S2")
 ULTRALYTICS_VERSION = "8.4.191"  # the version v7 was trained with
 ZENODO_URL = "https://zenodo.org/records/7293726/files/VISEM-Tracking.zip?download=1"  # official, CC BY 4.0
 STRIDE = 5  # 49.8 fps -> ~10 fps; neighbouring frames are near-duplicates
@@ -73,7 +73,14 @@ SESSIONS = {
         dict(id="E3", note="original 3 classes", labels="three", est_h=0.60),
         dict(id="E4", note="wider scale and brightness jitter", labels="merged", scale=0.5, hsv_v="auto", est_h=0.60),
     ],
-    # S2-S5 are written after the previous session's gates (plan §5); each builds on the winning recipe.
+    # S1 kept nothing, so R1 = E1 and E1 is S2's control (plan §5: E5 is skipped). Est. hours scaled by the
+    # measured S1 rate (0.65 h per s@640 run). E7 first, so an out-of-memory E6 cannot cost it.
+    "S2": [
+        dict(id="E7", note="YOLO11n (3.5x cheaper)", labels="merged", model="yolo11n.pt", est_h=0.40),
+        dict(id="E6", note="train and infer at 1024 (768x1024 ONNX)", labels="merged", imgsz=1024,
+             cache="disk", est_h=1.65),  # RAM cache at 1024 needs ~2x 9.7 GB per DDP rank (plan §6.4)
+    ],
+    # S3-S5 are written after the previous session's gates (plan §5); each builds on the winning recipe.
     # A self-training experiment adds pseudo=dict(teacher=<experiment ID in this session, or a .pt path>,
     # conf=<the teacher's val-calibrated threshold>, clips=None, frames_per_clip=12, max_ambiguous=0.2, radius=10).
     "smoke": [
