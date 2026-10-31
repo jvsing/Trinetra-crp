@@ -403,6 +403,10 @@ Changes to `training/kaggle_train.py` (see T7):
 
 **Recipe R3** = R2 plus E9 or E10 if they won.
 
+**S3 result (measured, 2026-10-31).** R3 = R2 = E1. E9 (temporal) scored 0.9075, +0.002 against a gate of
++0.02; interior background FP did not fall (603 vs 588). Recall rose on the fastest third of sperm
+(0.952 vs 0.940) and fell on the slowest third (0.873 vs 0.892). The session took 1.02 h.
+
 ### Session S4: self-training on unlabelled clips
 
 **E11.** Hypothesis: more patients, even pseudo-labelled, reduce patient-specific false positives and false negatives [S24, S29, S30].

@@ -18,6 +18,13 @@ images; fixed in 42a3111) and was rerun alone in S2b (2.03 h session). At
 1024 it scores 0.900 against E1's 0.906 (1 of 3 videos better; the gate for a CPU-costing change is +0.02),
 so resolution is not a lever: the app stays at 640, and the P2-head experiment (E10) is skipped.
 
+**S3 notes (2026-10-31).** E9 (temporal input, grey frames t-5, t, t+5) scores 0.9075 against E1's 0.906:
++0.002, 1 of 3 videos better, gate +0.02. Its threshold sweep is flat (0.907-0.908 from conf 0.05 to 0.15;
+0.05 wins on the tie rule by count error), so the low threshold does not hide a better score. Motion
+helps the fastest third of sperm (recall 0.952 vs 0.940) and hurts the slowest third (0.873 vs 0.892),
+since a still sperm looks like a still round cell. Interior background FP did not fall (603 vs 588).
+The app keeps single-frame input.
+
 ## Results
 
 New rows are appended below by `training/score_runs.py`.
@@ -30,3 +37,4 @@ New rows are appended below by `training/score_runs.py`.
 | E4 | wider scale and brightness jitter | 0.9082 | 0.8711 | 13: 0.965, 22: 0.965, 52: 0.795 | 0.275 / 0.7 | +0.0025 (g 0.010, 2/3 better) | drop |
 | E7 | YOLO11n (3.5x cheaper) | 0.8991 | 0.8688 | 13: 0.976, 22: 0.932, 52: 0.790 | 0.325 / 0.7 | -0.0066 (g 0.010, 2/3 better) | meets its own gate (macro >= E1 - 0.01) but video 22 drops 0.034; s stays the app default |
 | E6 | train and infer at 1024 (768x1024 ONNX) | 0.8997 | 0.8669 | 13: 0.966, 22: 0.952, 52: 0.781 | 0.125 / 0.5 | -0.0060 (g 0.020, 1/3 better) | drop |
+| E9 | temporal input: grey frames t-5, t, t+5 as B, G, R | 0.9075 | 0.8742 | 13: 0.961, 22: 0.961, 52: 0.801 | 0.05 / 0.5 | +0.0018 (g 0.020, 1/3 better) | drop |
