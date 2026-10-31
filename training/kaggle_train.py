@@ -43,7 +43,7 @@ from pathlib import Path, PurePosixPath
 import cv2
 import numpy as np
 
-SESSION = os.environ.get("TRINETRA_SESSION", "S3")
+SESSION = os.environ.get("TRINETRA_SESSION", "S4")
 ULTRALYTICS_VERSION = "8.4.191"  # the version v7 was trained with
 ZENODO_URL = "https://zenodo.org/records/7293726/files/VISEM-Tracking.zip?download=1"  # official, CC BY 4.0
 STRIDE = 5  # 49.8 fps -> ~10 fps; neighbouring frames are near-duplicates
@@ -90,7 +90,17 @@ SESSIONS = {
         dict(id="E9", note="temporal input: grey frames t-5, t, t+5 as B, G, R", labels="merged", input="temporal",
              est_h=0.75),
     ],
-    # S4-S5 are written after the previous session's gates (plan §5); each builds on the winning recipe.
+    # S3 kept nothing (R3 = E1). A teacher from an earlier session cannot be loaded (no datasets in API sessions),
+    # so S4 retrains R3 as the teacher, then trains the student on human + pseudo labels. The teacher threshold is
+    # 0.4, not E1's calibrated 0.1: E1's F1 is flat from 0.1 to 0.3, and pseudo-labels need precision (tau_hi 0.55).
+    # The student caches to disk: ~9,600 images in RAM need ~2x 8.8 GB per DDP rank, more than the session has.
+    "S4": [
+        dict(id="E11T", note="teacher: R3 (= E1) retrained in this session", labels="merged", est_h=0.70),
+        dict(id="E11", note="student: human labels + pseudo-labels from ~5,500 unlabelled clip frames", labels="merged",
+             cache="disk", est_h=2.0,
+             pseudo=dict(teacher="E11T", conf=0.4, clips=None, frames_per_clip=12, max_ambiguous=0.2, radius=10)),
+    ],
+    # S5 is written after S4's gate (plan §5).
     # A self-training experiment adds pseudo=dict(teacher=<experiment ID in this session, or a .pt path>,
     # conf=<the teacher's val-calibrated threshold>, clips=None, frames_per_clip=12, max_ambiguous=0.2, radius=10).
     "smoke": [
