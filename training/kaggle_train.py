@@ -43,7 +43,7 @@ from pathlib import Path, PurePosixPath
 import cv2
 import numpy as np
 
-SESSION = os.environ.get("TRINETRA_SESSION", "S2b")
+SESSION = os.environ.get("TRINETRA_SESSION", "S3")
 ULTRALYTICS_VERSION = "8.4.191"  # the version v7 was trained with
 ZENODO_URL = "https://zenodo.org/records/7293726/files/VISEM-Tracking.zip?download=1"  # official, CC BY 4.0
 STRIDE = 5  # 49.8 fps -> ~10 fps; neighbouring frames are near-duplicates
@@ -85,7 +85,12 @@ SESSIONS = {
         dict(id="E6", note="train and infer at 1024 (768x1024 ONNX)", labels="merged", imgsz=1024,
              cache="disk", est_h=1.65),
     ],
-    # S3-S5 are written after the previous session's gates (plan §5); each builds on the winning recipe.
+    # S2 kept nothing (R2 = E1, s@640), so E10 (P2) is skipped and S3 tests the temporal input alone.
+    "S3": [
+        dict(id="E9", note="temporal input: grey frames t-5, t, t+5 as B, G, R", labels="merged", input="temporal",
+             est_h=0.75),
+    ],
+    # S4-S5 are written after the previous session's gates (plan §5); each builds on the winning recipe.
     # A self-training experiment adds pseudo=dict(teacher=<experiment ID in this session, or a .pt path>,
     # conf=<the teacher's val-calibrated threshold>, clips=None, frames_per_clip=12, max_ambiguous=0.2, radius=10).
     "smoke": [
