@@ -442,6 +442,13 @@ Changes to `training/kaggle_train.py` (see T7):
 
 If R3 is temporal, the pseudo images are temporal stacks too, built from the same decoded neighbours.
 
+**S4 result (measured, 2026-10-31).** The teacher E11T reproduced E1 exactly (same seed, identical
+scores). Pseudo-labelling kept 2,425 of 5,484 frames (56 % dropped as ambiguous; 127,817 boxes) in 21 min.
+The student E11 scored 0.9111, +0.005 against a gate of +0.01, with 2 of 3 videos better: not kept, so
+R4 = E1 for now. Recall rose in every speed third and misses with no candidate fell by a quarter (849 to
+634); interior background FP did not fall (583 vs 588). The drop rate is above half, so step 4's rerun at
+`max_ambiguous=0.3` applies (about 2.5 h, needs approval). The session took 2.37 h.
+
 ### Session S5: confirm, export, unseal
 
 | ID | Purpose | Change | Cost (est.) |

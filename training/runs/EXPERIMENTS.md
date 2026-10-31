@@ -25,6 +25,16 @@ helps the fastest third of sperm (recall 0.952 vs 0.940) and hurts the slowest t
 since a still sperm looks like a still round cell. Interior background FP did not fall (603 vs 588).
 The app keeps single-frame input.
 
+**S4 notes (2026-10-31).** E11T, the teacher, retrained E1's recipe with the same seed and reproduced
+E1's scores exactly on every video, so training is deterministic for a fixed seed and E11T adds no
+seed-noise data. The teacher (conf 0.4, tau_hi 0.55) labelled 5,484 frames from 457 unlabelled clips in
+21 min; 3,059 (56 %) were dropped as ambiguous and 2,425 kept, with 127,817 boxes (53 per image). The
+student E11 scores 0.9111 against E1's 0.906: +0.005, 2 of 3 videos better (13 +0.015, 22 -0.006,
+52 +0.008), below the gate of +0.01 and close to the seed effect (E2, +0.004). Recall rose in every speed
+third (slow 0.918 vs 0.892, medium 0.950 vs 0.924, fast 0.944 vs 0.940) and misses with no candidate box
+fell from 849 to 634, while interior background FP did not change (583 vs 588). The session took 2.37 h.
+Because more than half the pseudo images were dropped, the plan calls for a rerun at max_ambiguous 0.3.
+
 ## Results
 
 New rows are appended below by `training/score_runs.py`.
@@ -38,3 +48,5 @@ New rows are appended below by `training/score_runs.py`.
 | E7 | YOLO11n (3.5x cheaper) | 0.8991 | 0.8688 | 13: 0.976, 22: 0.932, 52: 0.790 | 0.325 / 0.7 | -0.0066 (g 0.010, 2/3 better) | meets its own gate (macro >= E1 - 0.01) but video 22 drops 0.034; s stays the app default |
 | E6 | train and infer at 1024 (768x1024 ONNX) | 0.8997 | 0.8669 | 13: 0.966, 22: 0.952, 52: 0.781 | 0.125 / 0.5 | -0.0060 (g 0.020, 1/3 better) | drop |
 | E9 | temporal input: grey frames t-5, t, t+5 as B, G, R | 0.9075 | 0.8742 | 13: 0.961, 22: 0.961, 52: 0.801 | 0.05 / 0.5 | +0.0018 (g 0.020, 1/3 better) | drop |
+| E11T | teacher: R3 (= E1) retrained in this session | 0.9057 | 0.8651 | 13: 0.963, 22: 0.966, 52: 0.788 | 0.1 / 0.5 | +0.0000 (g 0.010, 0/3 better) | exact replicate of E1 (same seed, identical scores); used as E11's teacher |
+| E11 | student: human labels + pseudo-labels from ~5,500 unlabelled clip frames | 0.9111 | 0.8725 | 13: 0.978, 22: 0.960, 52: 0.796 | 0.075 / 0.5 | +0.0054 (g 0.010, 2/3 better) | drop (below g); 56 % of pseudo images dropped, so the plan's rerun at max_ambiguous 0.3 applies |

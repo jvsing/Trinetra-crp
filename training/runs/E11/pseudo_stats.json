@@ -1,0 +1,11 @@
+{
+  "images_dropped": 3059,
+  "images_kept": 2425,
+  "boxes_kept": 127817,
+  "clips": 457,
+  "seconds": 1261,
+  "tau_hi": 0.55,
+  "conf": 0.4,
+  "max_ambiguous": 0.2,
+  "radius": 10
+}
