@@ -371,6 +371,16 @@ Changes to `training/kaggle_train.py` (see T7):
 
 **Recipe R2** = winner of E5/E6 (and n vs s decided).
 
+**S2 result (measured, 2026-10-31; `training/runs/EXPERIMENTS.md`).** R2 = R1 = E1 (YOLO11s at 640).
+- E7 (YOLO11n): 0.899, −0.007. It is inside its own gate (≥ E1 − 0.01) but loses 0.034 on video 22, and the
+  CPU budget is not tight (88 ms per frame for s), so s stays the default.
+- E6 (1024): 0.900, −0.006, 1 of 3 videos better, against a gate of +0.02. Resolution is not a lever,
+  so **E10 (P2 head) is skipped**, as planned.
+- Cost: E6 needs about 2.1 h end to end (1.4–1.5 h training plus building the disk cache and validating at 1024),
+  not 1.52 h. The first E6 run crashed after training (`.npy` cache files were read as images; fixed in
+  42a3111) and was rerun in S2b. The Zenodo download took 239 s in S1 and 1,766 s in S2b, so plan with
+  0.1–0.5 h of overhead per session.
+
 ### Session S3: temporal input; P2 only if resolution won
 
 | ID | Hypothesis | Exact change | Compared against | Cost (est.) | Gate |

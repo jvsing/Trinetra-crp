@@ -1,0 +1,137 @@
+{
+  "exp": "E6",
+  "conf": 0.125,
+  "nms_iou": 0.5,
+  "test": {
+    "per_video": {
+      "11": {
+        "full": {
+          "precision": 0.7548,
+          "recall": 0.9262,
+          "f1": 0.8318,
+          "count_mae": 8.7415,
+          "mean_gt_per_frame": 38.4966,
+          "mean_pred_per_frame": 47.2381,
+          "tp": 10483,
+          "fp": 3405,
+          "fn": 835,
+          "average_precision": 0.8697
+        },
+        "interior": {
+          "precision": 0.8748,
+          "recall": 0.9265,
+          "f1": 0.8999,
+          "count_mae": 2.0884,
+          "mean_gt_per_frame": 32.8197,
+          "mean_pred_per_frame": 34.7789,
+          "tp": 8940,
+          "fp": 1280,
+          "fn": 709,
+          "average_precision": 0.8938
+        }
+      },
+      "60": {
+        "full": {
+          "precision": 0.9419,
+          "recall": 0.7349,
+          "f1": 0.8256,
+          "count_mae": 3.0612,
+          "mean_gt_per_frame": 13.8707,
+          "mean_pred_per_frame": 10.8231,
+          "tp": 2997,
+          "fp": 185,
+          "fn": 1081,
+          "average_precision": 0.7203
+        },
+        "interior": {
+          "precision": 0.9634,
+          "recall": 0.7637,
+          "f1": 0.852,
+          "count_mae": 2.5612,
+          "mean_gt_per_frame": 12.0782,
+          "mean_pred_per_frame": 9.517,
+          "tp": 2712,
+          "fp": 103,
+          "fn": 839,
+          "average_precision": 0.749
+        }
+      },
+      "82": {
+        "full": {
+          "precision": 0.8726,
+          "recall": 0.8621,
+          "f1": 0.8673,
+          "count_mae": 1.21,
+          "mean_gt_per_frame": 30.6467,
+          "mean_pred_per_frame": 30.2767,
+          "tp": 7926,
+          "fp": 1157,
+          "fn": 1268,
+          "average_precision": 0.8195
+        },
+        "interior": {
+          "precision": 0.8756,
+          "recall": 0.8551,
+          "f1": 0.8652,
+          "count_mae": 1.2133,
+          "mean_gt_per_frame": 27.6067,
+          "mean_pred_per_frame": 26.9667,
+          "tp": 7082,
+          "fp": 1006,
+          "fn": 1200,
+          "average_precision": 0.8085
+        }
+      }
+    },
+    "macro": {
+      "f1_interior": 0.8724,
+      "average_precision_interior": 0.8171,
+      "count_mae_interior": 1.9543,
+      "f1_full": 0.8416,
+      "average_precision_full": 0.8032,
+      "count_mae_full": 4.3376
+    },
+    "diagnostics": {
+      "fp_types": {
+        "border": 2358,
+        "background (IoU < 0.1)": 1369,
+        "duplicate (GT already matched)": 372,
+        "poor localisation (0.1-0.3 IoU)": 353,
+        "inside cluster box": 295
+      },
+      "fn_types": {
+        "no candidate": 1585,
+        "cluster GT": 542,
+        "near miss (a box with 0.1-0.3 IoU)": 515,
+        "border": 436,
+        "below threshold": 106
+      },
+      "recall_by_speed": {
+        "slow": {
+          "recall": 0.8236,
+          "gt": 7161,
+          "px_per_step": [
+            0.0,
+            0.02
+          ]
+        },
+        "medium": {
+          "recall": 0.8849,
+          "gt": 7161,
+          "px_per_step": [
+            0.02,
+            0.3
+          ]
+        },
+        "fast": {
+          "recall": 0.9077,
+          "gt": 7160,
+          "px_per_step": [
+            0.3,
+            39.55
+          ]
+        }
+      }
+    }
+  }
+}
