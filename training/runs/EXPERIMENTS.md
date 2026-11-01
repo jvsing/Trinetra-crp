@@ -41,6 +41,18 @@ Because more than half the pseudo images were dropped, the plan calls for a reru
 so the extra images carried label noise rather than new patients' variety. Self-training is not kept:
 R4 = E1. The session took 3.04 h.
 
+**Phase 6: test scores unsealed (2026-11-01).** No Kaggle run was needed: the final recipe is E1, and its
+seed replicate (plan E12) is E2. Test videos 11, 60, 82, macro interior F1 at each run's val threshold:
+E1 0.864 (11: 0.863, 60: 0.863, 82: 0.867), E2 0.870, E3 0.864, E4 0.864, E6 0.872, E7 0.867, E9 0.868,
+**E11 0.893** (11: 0.896, 60: 0.891, 82: 0.894), E11b 0.882. The E1-E2 gap (0.005) puts E11's +0.029 at
+about five times the seed noise, with all three test videos better, while on val E11 was +0.005 and
+failed the gate. Val (three videos) was too noisy to see a gain that the test videos show. Because E11
+was rejected on val, picking it now would choose on test, so its test score is optimistic.
+App benchmark (video 11 frames 700-1399 through the app's ONNX path, `eval_video11.json`), interior F1:
+shipped v7 0.885 (conf 0.425, tuned on frames 0-695 of the same video, trained on 17 videos), E1 0.848
+(conf 0.1 from val, 14 videos), E11 0.872 (conf 0.075 from val). E1 would make the app worse, so
+`weights/` was not replaced; the choice is left to the user.
+
 ## Results
 
 New rows are appended below by `training/score_runs.py`.
