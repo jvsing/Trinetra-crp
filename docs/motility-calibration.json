@@ -1,0 +1,268 @@
+{
+  "grid": {
+    "immotile_max_vsl": [
+      2.0,
+      3.0,
+      4.0,
+      6.0,
+      8.0
+    ],
+    "immotile_max_vcl": [
+      8.0,
+      12.0,
+      16.0,
+      24.0,
+      32.0
+    ],
+    "progressive_min_vsl": [
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      40.0,
+      50.0,
+      60.0
+    ],
+    "progressive_min_straightness": [
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8
+    ]
+  },
+  "participants": 20,
+  "default_thresholds": {
+    "immotile_max_vsl": 4.0,
+    "immotile_max_vcl": 12.0,
+    "progressive_min_vsl": 20.0,
+    "progressive_min_straightness": 0.5
+  },
+  "fitted_thresholds": {
+    "immotile_max_vsl": 8.0,
+    "immotile_max_vcl": 16.0,
+    "progressive_min_vsl": 15.0,
+    "progressive_min_straightness": 0.8
+  },
+  "mean_error_pp": {
+    "default": 11.9,
+    "fitted_in_sample": 9.76,
+    "fitted_leave_one_out": 10.95
+  },
+  "per_class_abs_diff_pp_in_sample": {
+    "default": {
+      "progressive": 12.07,
+      "non_progressive": 10.4,
+      "immotile": 13.22
+    },
+    "fitted": {
+      "progressive": 7.45,
+      "non_progressive": 10.19,
+      "immotile": 11.64
+    }
+  },
+  "leave_one_out": {
+    "11": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 2.78
+    },
+    "12": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 6.59
+    },
+    "13": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 30.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 6.19
+    },
+    "14": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 30.0,
+        "progressive_min_straightness": 0.7
+      },
+      "error_pp": 13.11
+    },
+    "15": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 21.43
+    },
+    "19": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 30.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 10.77
+    },
+    "21": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 20.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 6.85
+    },
+    "22": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 25.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 18.52
+    },
+    "23": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 12.0
+    },
+    "24": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 3.86
+    },
+    "29": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 9.94
+    },
+    "30": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 10.09
+    },
+    "35": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 11.39
+    },
+    "36": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 17.15
+    },
+    "38": {
+      "thresholds": {
+        "immotile_max_vsl": 6.0,
+        "immotile_max_vcl": 32.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 4.98
+    },
+    "47": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 23.26
+    },
+    "52": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 12.24
+    },
+    "54": {
+      "thresholds": {
+        "immotile_max_vsl": 6.0,
+        "immotile_max_vcl": 32.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 12.29
+    },
+    "60": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 20.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 2.32
+    },
+    "82": {
+      "thresholds": {
+        "immotile_max_vsl": 8.0,
+        "immotile_max_vcl": 16.0,
+        "progressive_min_vsl": 15.0,
+        "progressive_min_straightness": 0.8
+      },
+      "error_pp": 13.33
+    }
+  },
+  "default_error_pp": {
+    "11": 9.91,
+    "12": 6.71,
+    "13": 2.13,
+    "14": 17.56,
+    "15": 21.69,
+    "19": 6.01,
+    "21": 3.11,
+    "22": 7.41,
+    "23": 18.67,
+    "24": 7.55,
+    "29": 9.94,
+    "30": 14.11,
+    "35": 14.94,
+    "36": 15.23,
+    "38": 6.46,
+    "47": 27.18,
+    "52": 11.23,
+    "54": 19.17,
+    "60": 8.57,
+    "82": 10.37
+  }
+}

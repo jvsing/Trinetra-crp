@@ -28,8 +28,8 @@ Upload a video or use the bundled VISEM-Tracking sample; watch the 11-stage pipe
 | Detection | YOLO11s fine-tuned on a VISEM-Tracking subset, run with onnxruntime (`weights/MODEL_CARD.md`); the classical top-hat detector is the fallback and an option in the UI | **Trained model**, scored on one held-out video |
 | Tracking | Greedy nearest-centroid linking with gap tolerance | Real |
 | Kinematics | Path length, displacement, straightness, VCL, VSL in **px/s** | Real (uncalibrated units) |
-| Motility classes | Explicit, configurable VSL/VCL/straightness thresholds | Heuristic, not WHO-validated |
-| Morphology | Contour area, aspect ratio, circularity, solidity of detected heads | Real geometry; categories are heuristic, not WHO/Kruger |
+| Motility classes | Explicit, configurable VSL/VCL/straightness thresholds | Heuristic, not WHO-validated; tracks VISEM's lab motility (r ≈ 0.7) but ~10–13 pp off per class (`docs/clinical-validation.md`) |
+| Morphology | Contour area, aspect ratio, circularity, solidity of detected heads | Real geometry; categories are heuristic, not WHO/Kruger; no agreement with lab morphology (r 0.08) |
 | Evaluation | Precision / recall / F1 / IoU / AP / count error vs. **expert annotations** | Real — only when ground truth exists (bundled sample) |
 | Concentration, viability | Not estimated | Stated explicitly in UI and report |
 | LLM interpretation | Groq chat completion on aggregated metrics only | Real when a key is configured; otherwise a labelled template fallback |
