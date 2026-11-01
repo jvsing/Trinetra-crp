@@ -35,6 +35,12 @@ third (slow 0.918 vs 0.892, medium 0.950 vs 0.924, fast 0.944 vs 0.940) and miss
 fell from 849 to 634, while interior background FP did not change (583 vs 588). The session took 2.37 h.
 Because more than half the pseudo images were dropped, the plan calls for a rerun at max_ambiguous 0.3.
 
+**S4b notes (2026-11-01).** The rerun at max_ambiguous 0.3 kept 4,176 of 5,484 pseudo images (24 % dropped,
+247,729 boxes) against S4's 2,425. The student E11b scores 0.9042, -0.002 against E1 and 0.007 below E11:
+1 of 3 videos better, and video 52 drops 0.012, more than g. Interior background FP rose (634 vs 588),
+so the extra images carried label noise rather than new patients' variety. Self-training is not kept:
+R4 = E1. The session took 3.04 h.
+
 ## Results
 
 New rows are appended below by `training/score_runs.py`.
@@ -50,3 +56,4 @@ New rows are appended below by `training/score_runs.py`.
 | E9 | temporal input: grey frames t-5, t, t+5 as B, G, R | 0.9075 | 0.8742 | 13: 0.961, 22: 0.961, 52: 0.801 | 0.05 / 0.5 | +0.0018 (g 0.020, 1/3 better) | drop |
 | E11T | teacher: R3 (= E1) retrained in this session | 0.9057 | 0.8651 | 13: 0.963, 22: 0.966, 52: 0.788 | 0.1 / 0.5 | +0.0000 (g 0.010, 0/3 better) | exact replicate of E1 (same seed, identical scores); used as E11's teacher |
 | E11 | student: human labels + pseudo-labels from ~5,500 unlabelled clip frames | 0.9111 | 0.8725 | 13: 0.978, 22: 0.960, 52: 0.796 | 0.075 / 0.5 | +0.0054 (g 0.010, 2/3 better) | drop (below g); 56 % of pseudo images dropped, so the plan's rerun at max_ambiguous 0.3 applies |
+| E11b | student: E11 with the looser ambiguity filter (max_ambiguous 0.3) | 0.9042 | 0.8743 | 13: 0.973, 22: 0.964, 52: 0.776 | 0.15 / 0.6 | -0.0015 (g 0.010, 1/3 better) | drop: more pseudo images, noisier labels; video 52 -0.012 |

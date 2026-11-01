@@ -449,6 +449,11 @@ R4 = E1 for now. Recall rose in every speed third and misses with no candidate f
 634); interior background FP did not fall (583 vs 588). The drop rate is above half, so step 4's rerun at
 `max_ambiguous=0.3` applies (about 2.5 h, needs approval). The session took 2.37 h.
 
+**S4b result (measured, 2026-11-01).** At `max_ambiguous=0.3` the filter kept 4,176 pseudo images (24 %
+dropped; 247,729 boxes). The student E11b scored 0.9042 (-0.002 vs E1, -0.007 vs E11; video 52 -0.012) and
+interior background FP rose (634 vs 588). Self-training is not kept: **R4 = E1**, the final recipe for S5.
+The session took 3.04 h.
+
 ### Session S5: confirm, export, unseal
 
 | ID | Purpose | Change | Cost (est.) |
