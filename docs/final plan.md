@@ -735,6 +735,11 @@ reports the study, with E11's test score marked as read after it was rejected on
 
 Done when the evaluation table (§8) is written to `docs/` and the default is decided by it.
 
+**Phase 7 result (measured, 2026-11-01).** `docs/tracking-evaluation.md`. On the six exported val/test
+videos (12, 14 and 47 are not on disk), at 25 px constant velocity had more ID switches (oracle 47 vs 35,
+E1 detections 307 vs 259) and lower mean IDF1 (0.961 vs 0.966, 0.748 vs 0.768), with IDF1 down on the
+motile video 22. The default stays `motion_model="none"`, `max_distance` 25.
+
 ---
 
 ## 10. Risks, mitigations, and what we will not do
