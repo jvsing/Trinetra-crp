@@ -166,7 +166,7 @@ def architecture():
     # analysis services
     container(ax, 2.5, 30.5, 73.5, 26.0, "svc", "ANALYSIS SERVICES")
     services = [("video.py", "validate, metadata\nstreaming sampler"), ("preprocessing.py", "grey, blur, CLAHE\nnormalise, MOG2"),
-                ("detection.py", "top-hat detector\nYOLO plug-in slot"), ("tracking.py", "nearest centroid\nVCL · VSL · STR"),
+                ("detection.py", "trained YOLO11s (ONNX)\nclassical fallback"), ("tracking.py", "nearest centroid\nVCL · VSL · STR"),
                 ("motility.py", "3 motility classes\nexplicit thresholds"), ("morphology.py", "area, aspect ratio\ncircularity, solidity"),
                 ("metrics.py", "P · R · F1 · IoU · AP\nMAE · RMSE · R²"), ("visualization.py", "overlays and charts\nrendered to PNG"),
                 ("llm.py", "Groq interpretation\ntemplate fallback"), ("reporting.py", "14-section report\nPDF · JSON · CSV"),
@@ -298,7 +298,7 @@ def dataflow():
     steps = [(66.5, f"2 Stream frames: {RES['frames']['sampling_fps']:g} fps,\n≤ 300, grayscale only",
               f"frames[ ]  {RES['frames']['sampled']} ×\n640×480 grey"),
              (60.0, "3 Preprocess: Gaussian\nblur; CLAHE preview", None),
-             (53.5, "4 Detect: top-hat →\nthreshold → contours", f"{det['total']:,} detections\nbox · score · shape"),
+             (53.5, "4 Detect: YOLO11s ONNX\n→ NMS → head contours", f"{det['total']:,} detections\nbox · score · shape"),
              (47.0, "5 Track: nearest centroid\n≤ 25 px, gap ≤ 2 frames", f"{trk['total_tracks']} tracks\n({trk['valid_tracks']} with ≥ 5 frames)"),
              (40.5, "6 Kinematics + motility\nrules (VCL · VSL · STR)", f"{RES['motility']['progressive_percent']}% prog. ·\n{RES['motility']['immotile_percent']}% immotile"),
              (34.0, "7 Morphology: area, AR,\ncircularity, solidity", f"{RES['morphology']['total']} head\nshape records")]
