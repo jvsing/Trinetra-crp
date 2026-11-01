@@ -723,6 +723,12 @@ Done when `weights/evaluation.json` regenerates from the shipped ONNX with exact
 
 **Only measured numbers.** Targets from this plan must not appear as results.
 
+**Phase 6 result (measured, 2026-11-01).** No Kaggle session: the final recipe is E1 and its seed replicate
+(E12) is E2. Test macro interior F1: E1 0.864, E2 0.870, E11 0.893 (all three videos better), E11b 0.882.
+On the video-11 benchmark the shipped v7 scores 0.885 interior, E11 0.872, E1 0.848, so replacing `weights/`
+would not improve the app. Decision (user, 2026-11-01): keep v7; no `training/runs/v8/`. The model card
+reports the study, with E11's test score marked as read after it was rejected on val.
+
 ### Phase 7 (optional): tracking
 
 **T14.** Constant-velocity motion model + `scripts/eval_tracking.py` + tests: two crossing tracks keep their IDs with `constant_velocity`, and swap with `none`.

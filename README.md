@@ -53,6 +53,11 @@ half-visible objects), the trained model reaches F1 0.885 and the baseline 0.715
 the inference fix of 2026-10-29 (same weights) and limitations are in `weights/MODEL_CARD.md`.
 This is one video from one participant; it does not establish general accuracy.
 
+A later study of eight training changes (`weights/MODEL_CARD.md`, "Improvement study") tested the same
+recipe on three unseen videos (11, 60, 82) under a stricter split: macro interior F1 0.864. No change
+passed the validation rule, so the shipped model is unchanged; pseudo-labels from unlabelled clips
+scored 0.893 on those test videos and are the most promising next step.
+
 ## Dataset
 
 * **Bundled sample** (`samples/`, 3.6 MB video + 1.6 MB annotations): the first 30 s (1,470 frames at 49.8 fps)

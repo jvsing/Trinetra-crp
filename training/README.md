@@ -35,7 +35,8 @@ python training/evaluate.py --calibrate --write-sidecar --diagnostics
 
 ## Experiments (`docs/final plan.md`)
 
-The next models are chosen with a stricter protocol (plan §4):
+The study ran from 2026-10-30 to 2026-11-01 (sessions S1–S4b, Phase 6 unsealing) and kept v7 as
+the shipped model; results are in `runs/EXPERIMENTS.md` and `weights/MODEL_CARD.md`. Its protocol (plan §4):
 
 | Split | Videos | Used for |
 |---|---|---|
@@ -52,8 +53,8 @@ The next models are chosen with a stricter protocol (plan §4):
 
 ### Running a session
 
-1. Set `SESSION` in `kaggle_train.py` (S1 is defined; later sessions are added after each
-   session's results). Run the whole file as a Kaggle script with a GPU and internet. Kaggle grants
+1. Set `SESSION` in `kaggle_train.py` (S1–S4b are defined; a new session is added after the
+   previous session's results). Run the whole file as a Kaggle script with a GPU and internet. Kaggle grants
    both only to phone-verified accounts. Without an attached dataset the script downloads
    VISEM-Tracking from Zenodo (6.3 GB, about 30 min); datasets cannot be attached to sessions started
    through the API.
