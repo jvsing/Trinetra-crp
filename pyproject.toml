@@ -34,6 +34,7 @@ dev = [
     "ruff>=0.5",
     "imageio-ffmpeg>=0.5",  # scripts/prepare_visem_tracking_sample.py only
     "Pillow>=10",           # scripts/report only
+    "scipy>=1.11",          # scripts/eval_tracking.py only
 ]
 
 [tool.setuptools]

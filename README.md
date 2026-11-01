@@ -28,8 +28,8 @@ Upload a video or use the bundled VISEM-Tracking sample; watch the 11-stage pipe
 | Detection | YOLO11s fine-tuned on a VISEM-Tracking subset, run with onnxruntime (`weights/MODEL_CARD.md`); the classical top-hat detector is the fallback and an option in the UI | **Trained model**, scored on one held-out video |
 | Tracking | Greedy nearest-centroid linking with gap tolerance | Real |
 | Kinematics | Path length, displacement, straightness, VCL, VSL in **px/s** | Real (uncalibrated units) |
-| Motility classes | Explicit, configurable VSL/VCL/straightness thresholds | Heuristic, not WHO-validated |
-| Morphology | Contour area, aspect ratio, circularity, solidity of detected heads | Real geometry; categories are heuristic, not WHO/Kruger |
+| Motility classes | Explicit, configurable VSL/VCL/straightness thresholds | Heuristic, not WHO-validated; tracks VISEM's lab motility (r ≈ 0.7) but ~10–13 pp off per class (`docs/clinical-validation.md`) |
+| Morphology | Contour area, aspect ratio, circularity, solidity of detected heads | Real geometry; categories are heuristic, not WHO/Kruger; no agreement with lab morphology (r 0.08) |
 | Evaluation | Precision / recall / F1 / IoU / AP / count error vs. **expert annotations** | Real — only when ground truth exists (bundled sample) |
 | Concentration, viability | Not estimated | Stated explicitly in UI and report |
 | LLM interpretation | Groq chat completion on aggregated metrics only | Real when a key is configured; otherwise a labelled template fallback |
@@ -52,6 +52,11 @@ half-visible objects), the trained model reaches F1 0.885 and the baseline 0.715
 `python training/evaluate.py --calibrate`, which writes `weights/evaluation.json`. Training data,
 the inference fix of 2026-10-29 (same weights) and limitations are in `weights/MODEL_CARD.md`.
 This is one video from one participant; it does not establish general accuracy.
+
+A later study of eight training changes (`weights/MODEL_CARD.md`, "Improvement study") tested the same
+recipe on three unseen videos (11, 60, 82) under a stricter split: macro interior F1 0.864. No change
+passed the validation rule, so the shipped model is unchanged; pseudo-labels from unlabelled clips
+scored 0.893 on those test videos and are the most promising next step.
 
 ## Dataset
 

@@ -2,6 +2,7 @@
  "tuning": {
   "frames_evaluated": 140,
   "iou_threshold": 0.3,
+  "border_margin": 0,
   "tp": 4643,
   "fp": 2175,
   "fn": 987,
@@ -20,6 +21,7 @@
  "heldout": {
   "frames_evaluated": 140,
   "iou_threshold": 0.3,
+  "border_margin": 0,
   "tp": 3884,
   "fp": 1835,
   "fn": 1301,

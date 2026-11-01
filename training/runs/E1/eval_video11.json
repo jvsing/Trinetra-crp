@@ -1,0 +1,183 @@
+{
+  "video": "VISEM-Tracking video 11 (bundled sample, never seen in training)",
+  "weights": "E1.onnx",
+  "input_hw": [
+    480,
+    640
+  ],
+  "iou_threshold": 0.3,
+  "confidence_threshold": 0.1,
+  "calibrated_on": null,
+  "ap_note": "AP uses every prediction at conf >= 0.05 (trained model)",
+  "border_margin_px": 20,
+  "splits": {
+    "held_out": {
+      "frames": 140,
+      "full_frame": {
+        "trained_yolo11s": {
+          "precision": 0.7365,
+          "recall": 0.8976,
+          "f1": 0.8091,
+          "mean_iou_matched": 0.581,
+          "count_mae": 8.1,
+          "count_r2": -59.9871,
+          "mean_gt_per_frame": 37.0357,
+          "mean_pred_per_frame": 45.1357,
+          "tp": 4654,
+          "fp": 1665,
+          "fn": 531,
+          "average_precision": 0.8055,
+          "ms_per_frame": 156.2
+        },
+        "classical_baseline": {
+          "precision": 0.6791,
+          "recall": 0.7491,
+          "f1": 0.7124,
+          "mean_iou_matched": 0.643,
+          "count_mae": 3.9857,
+          "count_r2": -18.6657,
+          "mean_gt_per_frame": 37.0357,
+          "mean_pred_per_frame": 40.85,
+          "tp": 3884,
+          "fp": 1835,
+          "fn": 1301,
+          "average_precision": 0.6363,
+          "ms_per_frame": 4.2
+        }
+      },
+      "interior_20px": {
+        "trained_yolo11s": {
+          "precision": 0.7953,
+          "recall": 0.9079,
+          "f1": 0.8479,
+          "mean_iou_matched": 0.5872,
+          "count_mae": 4.45,
+          "count_r2": -20.7958,
+          "mean_gt_per_frame": 31.6357,
+          "mean_pred_per_frame": 36.0857,
+          "tp": 4021,
+          "fp": 1035,
+          "fn": 408,
+          "average_precision": 0.8237
+        },
+        "classical_baseline": {
+          "precision": 0.7008,
+          "recall": 0.7304,
+          "f1": 0.7153,
+          "mean_iou_matched": 0.6631,
+          "count_mae": 2.95,
+          "count_r2": -11.1152,
+          "mean_gt_per_frame": 31.6357,
+          "mean_pred_per_frame": 32.9429,
+          "tp": 3235,
+          "fp": 1381,
+          "fn": 1194,
+          "average_precision": 0.6413
+        }
+      }
+    },
+    "early": {
+      "frames": 140,
+      "full_frame": {
+        "trained_yolo11s": {
+          "precision": 0.7845,
+          "recall": 0.9446,
+          "f1": 0.8571,
+          "mean_iou_matched": 0.6239,
+          "count_mae": 8.2071,
+          "count_r2": -38.7501,
+          "mean_gt_per_frame": 40.2143,
+          "mean_pred_per_frame": 48.4214,
+          "tp": 5318,
+          "fp": 1461,
+          "fn": 312,
+          "average_precision": 0.8658,
+          "ms_per_frame": null
+        },
+        "classical_baseline": {
+          "precision": 0.681,
+          "recall": 0.8247,
+          "f1": 0.746,
+          "mean_iou_matched": 0.6738,
+          "count_mae": 8.4857,
+          "count_r2": -43.2539,
+          "mean_gt_per_frame": 40.2143,
+          "mean_pred_per_frame": 48.7,
+          "tp": 4643,
+          "fp": 2175,
+          "fn": 987,
+          "average_precision": 0.6604,
+          "ms_per_frame": null
+        }
+      },
+      "interior_20px": {
+        "trained_yolo11s": {
+          "precision": 0.8537,
+          "recall": 0.9417,
+          "f1": 0.8955,
+          "mean_iou_matched": 0.6308,
+          "count_mae": 3.5071,
+          "count_r2": -2.8497,
+          "mean_gt_per_frame": 34.1714,
+          "mean_pred_per_frame": 37.6786,
+          "tp": 4505,
+          "fp": 772,
+          "fn": 279,
+          "average_precision": 0.8694
+        },
+        "classical_baseline": {
+          "precision": 0.7031,
+          "recall": 0.8248,
+          "f1": 0.7591,
+          "mean_iou_matched": 0.6782,
+          "count_mae": 6.0929,
+          "count_r2": -9.9818,
+          "mean_gt_per_frame": 34.1714,
+          "mean_pred_per_frame": 40.2643,
+          "tp": 3946,
+          "fp": 1666,
+          "fn": 838,
+          "average_precision": 0.7004
+        }
+      }
+    }
+  },
+  "edge_recall_held_out": {
+    "trained_yolo11s": {
+      "top": {
+        "gt": 291,
+        "recall": 0.99
+      },
+      "bottom": {
+        "gt": 342,
+        "recall": 0.711
+      },
+      "left": {
+        "gt": 100,
+        "recall": 0.79
+      },
+      "right": {
+        "gt": 93,
+        "recall": 1.0
+      }
+    },
+    "classical_baseline": {
+      "top": {
+        "gt": 291,
+        "recall": 0.911
+      },
+      "bottom": {
+        "gt": 342,
+        "recall": 0.83
+      },
+      "left": {
+        "gt": 100,
+        "recall": 0.79
+      },
+      "right": {
+        "gt": 93,
+        "recall": 0.978
+      }
+    }
+  }
+}

@@ -1,0 +1,704 @@
+{
+  "settings": {
+    "sampling_fps": 10.0,
+    "max_frames": 300,
+    "motility": {
+      "min_track_length": 5,
+      "immotile_max_vsl": 4.0,
+      "immotile_max_vcl": 12.0,
+      "progressive_min_vsl": 20.0,
+      "progressive_min_straightness": 0.5
+    },
+    "morphology": {
+      "small_max_area": 10.0,
+      "large_min_area": 120.0,
+      "low_solidity": 0.75,
+      "elongated_min_ar": 2.2,
+      "rounded_max_ar": 1.4,
+      "rounded_min_circularity": 0.7,
+      "irregular_max_circularity": 0.5
+    }
+  },
+  "lab_source": "semen_analysis_data_Train.csv",
+  "summary": {
+    "progressive": {
+      "n": 20,
+      "pearson_r": 0.667,
+      "spearman_rho": 0.663,
+      "mean_abs_diff_pp": 12.07,
+      "mean_diff_pp": 9.23
+    },
+    "non_progressive": {
+      "n": 20,
+      "pearson_r": 0.488,
+      "spearman_rho": 0.343,
+      "mean_abs_diff_pp": 10.4,
+      "mean_diff_pp": -7.85
+    },
+    "immotile": {
+      "n": 20,
+      "pearson_r": 0.708,
+      "spearman_rho": 0.641,
+      "mean_abs_diff_pp": 13.22,
+      "mean_diff_pp": -1.38
+    },
+    "motile": {
+      "n": 20,
+      "pearson_r": 0.708,
+      "spearman_rho": 0.641,
+      "mean_abs_diff_pp": 13.22,
+      "mean_diff_pp": 1.38
+    },
+    "normal_morphology": {
+      "n": 20,
+      "pearson_r": 0.078,
+      "spearman_rho": 0.1,
+      "mean_abs_diff_pp": 14.09,
+      "mean_diff_pp": 13.94
+    },
+    "gt_tracks_vs_lab": {
+      "progressive": {
+        "n": 6,
+        "pearson_r": 0.803,
+        "spearman_rho": 0.486,
+        "mean_abs_diff_pp": 8.25,
+        "mean_diff_pp": 3.42
+      },
+      "non_progressive": {
+        "n": 6,
+        "pearson_r": 0.424,
+        "spearman_rho": 0.2,
+        "mean_abs_diff_pp": 11.67,
+        "mean_diff_pp": -7.04
+      },
+      "immotile": {
+        "n": 6,
+        "pearson_r": 0.815,
+        "spearman_rho": 0.812,
+        "mean_abs_diff_pp": 8.86,
+        "mean_diff_pp": 3.63
+      }
+    },
+    "app_vs_gt_tracks": {
+      "progressive": {
+        "n": 6,
+        "pearson_r": 0.976,
+        "spearman_rho": 0.943,
+        "mean_abs_diff_pp": 2.24,
+        "mean_diff_pp": -0.22
+      },
+      "non_progressive": {
+        "n": 6,
+        "pearson_r": 0.839,
+        "spearman_rho": 0.886,
+        "mean_abs_diff_pp": 6.33,
+        "mean_diff_pp": 3.79
+      },
+      "immotile": {
+        "n": 6,
+        "pearson_r": 0.908,
+        "spearman_rho": 0.886,
+        "mean_abs_diff_pp": 6.77,
+        "mean_diff_pp": -3.57
+      }
+    }
+  },
+  "videos": [
+    {
+      "video": "11",
+      "detector_saw_video_in_training": false,
+      "detector": "yolo",
+      "valid_tracks": 143,
+      "app": {
+        "progressive": 25.87,
+        "non_progressive": 11.19,
+        "immotile": 62.94,
+        "normal_like": 21.68,
+        "morphology_percent": {
+          "small": 1.4,
+          "large": 8.39,
+          "low_solidity": 32.87,
+          "elongated": 5.59,
+          "rounded": 28.67,
+          "irregular": 1.4,
+          "normal_like": 21.68
+        }
+      },
+      "lab": {
+        "progressive": 11.0,
+        "non_progressive": 17.0,
+        "immotile": 72.0,
+        "normal": 2.4,
+        "head_defects": 97.0
+      },
+      "gt_tracks": {
+        "tracks": 57,
+        "progressive": 29.82,
+        "non_progressive": 8.77,
+        "immotile": 61.4
+      }
+    },
+    {
+      "video": "12",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 216,
+      "app": {
+        "progressive": 43.06,
+        "non_progressive": 49.07,
+        "immotile": 7.87,
+        "normal_like": 37.04,
+        "morphology_percent": {
+          "small": 3.24,
+          "large": 3.7,
+          "low_solidity": 17.59,
+          "elongated": 6.94,
+          "rounded": 30.56,
+          "irregular": 0.93,
+          "normal_like": 37.04
+        }
+      },
+      "lab": {
+        "progressive": 33.0,
+        "non_progressive": 54.0,
+        "immotile": 13.0,
+        "normal": 2.5,
+        "head_defects": 96.0
+      }
+    },
+    {
+      "video": "13",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 97,
+      "app": {
+        "progressive": 34.02,
+        "non_progressive": 26.8,
+        "immotile": 39.18,
+        "normal_like": 14.43,
+        "morphology_percent": {
+          "small": 4.12,
+          "large": 0.0,
+          "low_solidity": 8.25,
+          "elongated": 2.06,
+          "rounded": 70.1,
+          "irregular": 1.03,
+          "normal_like": 14.43
+        }
+      },
+      "lab": {
+        "progressive": 33.0,
+        "non_progressive": 30.0,
+        "immotile": 37.0,
+        "normal": 3.9,
+        "head_defects": 96.0
+      },
+      "gt_tracks": {
+        "tracks": 76,
+        "progressive": 34.21,
+        "non_progressive": 23.68,
+        "immotile": 42.11
+      }
+    },
+    {
+      "video": "14",
+      "detector_saw_video_in_training": false,
+      "detector": "yolo",
+      "valid_tracks": 30,
+      "app": {
+        "progressive": 66.67,
+        "non_progressive": 16.67,
+        "immotile": 16.67,
+        "normal_like": 13.33,
+        "morphology_percent": {
+          "small": 0.0,
+          "large": 20.0,
+          "low_solidity": 43.33,
+          "elongated": 0.0,
+          "rounded": 23.33,
+          "irregular": 0.0,
+          "normal_like": 13.33
+        }
+      },
+      "lab": {
+        "progressive": 41.0,
+        "non_progressive": 43.0,
+        "immotile": 16.0,
+        "normal": 4.0,
+        "head_defects": 96.0
+      }
+    },
+    {
+      "video": "15",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 52,
+      "app": {
+        "progressive": 17.31,
+        "non_progressive": 13.46,
+        "immotile": 69.23,
+        "normal_like": 11.54,
+        "morphology_percent": {
+          "small": 15.38,
+          "large": 5.77,
+          "low_solidity": 15.38,
+          "elongated": 3.85,
+          "rounded": 44.23,
+          "irregular": 3.85,
+          "normal_like": 11.54
+        }
+      },
+      "lab": {
+        "progressive": 15.0,
+        "non_progressive": 46.0,
+        "immotile": 39.0,
+        "normal": 0.0,
+        "head_defects": 100.0
+      }
+    },
+    {
+      "video": "19",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 98,
+      "app": {
+        "progressive": 48.98,
+        "non_progressive": 21.43,
+        "immotile": 29.59,
+        "normal_like": 23.47,
+        "morphology_percent": {
+          "small": 2.04,
+          "large": 5.1,
+          "low_solidity": 22.45,
+          "elongated": 27.55,
+          "rounded": 13.27,
+          "irregular": 6.12,
+          "normal_like": 23.47
+        }
+      },
+      "lab": {
+        "progressive": 58.0,
+        "non_progressive": 19.0,
+        "immotile": 23.0,
+        "normal": 2.0,
+        "head_defects": 98.0
+      }
+    },
+    {
+      "video": "21",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 71,
+      "app": {
+        "progressive": 25.35,
+        "non_progressive": 30.99,
+        "immotile": 43.66,
+        "normal_like": 9.86,
+        "morphology_percent": {
+          "small": 0.0,
+          "large": 2.82,
+          "low_solidity": 36.62,
+          "elongated": 4.23,
+          "rounded": 43.66,
+          "irregular": 2.82,
+          "normal_like": 9.86
+        }
+      },
+      "lab": {
+        "progressive": 30.0,
+        "non_progressive": 31.0,
+        "immotile": 39.0,
+        "normal": 1.5,
+        "head_defects": 98.5
+      }
+    },
+    {
+      "video": "22",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 36,
+      "app": {
+        "progressive": 50.0,
+        "non_progressive": 36.11,
+        "immotile": 13.89,
+        "normal_like": 22.22,
+        "morphology_percent": {
+          "small": 0.0,
+          "large": 0.0,
+          "low_solidity": 16.67,
+          "elongated": 2.78,
+          "rounded": 58.33,
+          "irregular": 0.0,
+          "normal_like": 22.22
+        }
+      },
+      "lab": {
+        "progressive": 56.0,
+        "non_progressive": 25.0,
+        "immotile": 19.0,
+        "normal": 1.5,
+        "head_defects": 99.0
+      },
+      "gt_tracks": {
+        "tracks": 36,
+        "progressive": 47.22,
+        "non_progressive": 38.89,
+        "immotile": 13.89
+      }
+    },
+    {
+      "video": "23",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 10,
+      "app": {
+        "progressive": 40.0,
+        "non_progressive": 40.0,
+        "immotile": 20.0,
+        "normal_like": 10.0,
+        "morphology_percent": {
+          "small": 30.0,
+          "large": 0.0,
+          "low_solidity": 20.0,
+          "elongated": 0.0,
+          "rounded": 40.0,
+          "irregular": 0.0,
+          "normal_like": 10.0
+        }
+      },
+      "lab": {
+        "progressive": 18.0,
+        "non_progressive": 34.0,
+        "immotile": 48.0,
+        "normal": 3.0,
+        "head_defects": 97.0
+      }
+    },
+    {
+      "video": "24",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 177,
+      "app": {
+        "progressive": 46.33,
+        "non_progressive": 16.95,
+        "immotile": 36.72,
+        "normal_like": 22.6,
+        "morphology_percent": {
+          "small": 5.65,
+          "large": 9.04,
+          "low_solidity": 35.03,
+          "elongated": 2.26,
+          "rounded": 23.16,
+          "irregular": 2.26,
+          "normal_like": 22.6
+        }
+      },
+      "lab": {
+        "progressive": 35.0,
+        "non_progressive": 25.0,
+        "immotile": 40.0,
+        "normal": 2.4,
+        "head_defects": 97.6
+      }
+    },
+    {
+      "video": "29",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 11,
+      "app": {
+        "progressive": 0.0,
+        "non_progressive": 9.09,
+        "immotile": 90.91,
+        "normal_like": 0.0,
+        "morphology_percent": {
+          "small": 9.09,
+          "large": 54.55,
+          "low_solidity": 36.36,
+          "elongated": 0.0,
+          "rounded": 0.0,
+          "irregular": 0.0,
+          "normal_like": 0.0
+        }
+      },
+      "lab": {
+        "progressive": 4.0,
+        "non_progressive": 20.0,
+        "immotile": 76.0,
+        "normal": 1.5,
+        "head_defects": 98.5
+      }
+    },
+    {
+      "video": "30",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 53,
+      "app": {
+        "progressive": 47.17,
+        "non_progressive": 39.62,
+        "immotile": 13.21,
+        "normal_like": 15.09,
+        "morphology_percent": {
+          "small": 0.0,
+          "large": 18.87,
+          "low_solidity": 49.06,
+          "elongated": 1.89,
+          "rounded": 13.21,
+          "irregular": 1.89,
+          "normal_like": 15.09
+        }
+      },
+      "lab": {
+        "progressive": 26.0,
+        "non_progressive": 40.0,
+        "immotile": 34.0,
+        "normal": 2.0,
+        "head_defects": 98.0
+      }
+    },
+    {
+      "video": "35",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 94,
+      "app": {
+        "progressive": 23.4,
+        "non_progressive": 17.02,
+        "immotile": 59.57,
+        "normal_like": 3.19,
+        "morphology_percent": {
+          "small": 2.13,
+          "large": 85.11,
+          "low_solidity": 6.38,
+          "elongated": 2.13,
+          "rounded": 1.06,
+          "irregular": 0.0,
+          "normal_like": 3.19
+        }
+      },
+      "lab": {
+        "progressive": 1.0,
+        "non_progressive": 26.0,
+        "immotile": 73.0,
+        "normal": 3.0,
+        "head_defects": 97.0
+      }
+    },
+    {
+      "video": "36",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 148,
+      "app": {
+        "progressive": 36.49,
+        "non_progressive": 12.16,
+        "immotile": 51.35,
+        "normal_like": 21.62,
+        "morphology_percent": {
+          "small": 1.35,
+          "large": 2.03,
+          "low_solidity": 22.97,
+          "elongated": 8.78,
+          "rounded": 37.16,
+          "irregular": 6.08,
+          "normal_like": 21.62
+        }
+      },
+      "lab": {
+        "progressive": 36.0,
+        "non_progressive": 35.0,
+        "immotile": 29.0,
+        "normal": 2.9,
+        "head_defects": 97.1
+      }
+    },
+    {
+      "video": "38",
+      "detector_saw_video_in_training": false,
+      "detector": "yolo",
+      "valid_tracks": 65,
+      "app": {
+        "progressive": 47.69,
+        "non_progressive": 29.23,
+        "immotile": 23.08,
+        "normal_like": 23.08,
+        "morphology_percent": {
+          "small": 0.0,
+          "large": 6.15,
+          "low_solidity": 26.15,
+          "elongated": 0.0,
+          "rounded": 32.31,
+          "irregular": 12.31,
+          "normal_like": 23.08
+        }
+      },
+      "lab": {
+        "progressive": 38.0,
+        "non_progressive": 31.0,
+        "immotile": 31.0,
+        "normal": 4.5,
+        "head_defects": 95.5
+      }
+    },
+    {
+      "video": "47",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 36,
+      "app": {
+        "progressive": 52.78,
+        "non_progressive": 41.67,
+        "immotile": 5.56,
+        "normal_like": 5.56,
+        "morphology_percent": {
+          "small": 0.0,
+          "large": 50.0,
+          "low_solidity": 25.0,
+          "elongated": 0.0,
+          "rounded": 16.67,
+          "irregular": 2.78,
+          "normal_like": 5.56
+        }
+      },
+      "lab": {
+        "progressive": 12.0,
+        "non_progressive": 42.0,
+        "immotile": 46.0,
+        "normal": 1.0,
+        "head_defects": 99.0
+      }
+    },
+    {
+      "video": "52",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 66,
+      "app": {
+        "progressive": 21.21,
+        "non_progressive": 15.15,
+        "immotile": 63.64,
+        "normal_like": 16.67,
+        "morphology_percent": {
+          "small": 4.55,
+          "large": 15.15,
+          "low_solidity": 31.82,
+          "elongated": 10.61,
+          "rounded": 21.21,
+          "irregular": 0.0,
+          "normal_like": 16.67
+        }
+      },
+      "lab": {
+        "progressive": 14.0,
+        "non_progressive": 32.0,
+        "immotile": 54.0,
+        "normal": 3.0,
+        "head_defects": 95.0
+      },
+      "gt_tracks": {
+        "tracks": 45,
+        "progressive": 24.44,
+        "non_progressive": 20.0,
+        "immotile": 55.56
+      }
+    },
+    {
+      "video": "54",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 97,
+      "app": {
+        "progressive": 39.18,
+        "non_progressive": 8.25,
+        "immotile": 52.58,
+        "normal_like": 21.65,
+        "morphology_percent": {
+          "small": 0.0,
+          "large": 17.53,
+          "low_solidity": 21.65,
+          "elongated": 11.34,
+          "rounded": 24.74,
+          "irregular": 3.09,
+          "normal_like": 21.65
+        }
+      },
+      "lab": {
+        "progressive": 22.0,
+        "non_progressive": 37.0,
+        "immotile": 41.0,
+        "normal": 1.5,
+        "head_defects": 98.5
+      }
+    },
+    {
+      "video": "60",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 58,
+      "app": {
+        "progressive": 25.86,
+        "non_progressive": 50.0,
+        "immotile": 24.14,
+        "normal_like": 13.79,
+        "morphology_percent": {
+          "small": 0.0,
+          "large": 18.97,
+          "low_solidity": 22.41,
+          "elongated": 1.72,
+          "rounded": 41.38,
+          "irregular": 1.72,
+          "normal_like": 13.79
+        }
+      },
+      "lab": {
+        "progressive": 19.0,
+        "non_progressive": 44.0,
+        "immotile": 37.0,
+        "normal": 5.5,
+        "head_defects": 93.5
+      },
+      "gt_tracks": {
+        "tracks": 51,
+        "progressive": 23.53,
+        "non_progressive": 33.33,
+        "immotile": 43.14
+      }
+    },
+    {
+      "video": "82",
+      "detector_saw_video_in_training": true,
+      "detector": "yolo",
+      "valid_tracks": 90,
+      "app": {
+        "progressive": 12.22,
+        "non_progressive": 22.22,
+        "immotile": 65.56,
+        "normal_like": 20.0,
+        "morphology_percent": {
+          "small": 1.11,
+          "large": 4.44,
+          "low_solidity": 33.33,
+          "elongated": 3.33,
+          "rounded": 36.67,
+          "irregular": 1.11,
+          "normal_like": 20.0
+        }
+      },
+      "lab": {
+        "progressive": 17.0,
+        "non_progressive": 33.0,
+        "immotile": 50.0,
+        "normal": 0.0,
+        "head_defects": 99.5
+      },
+      "gt_tracks": {
+        "tracks": 71,
+        "progressive": 11.27,
+        "non_progressive": 14.08,
+        "immotile": 74.65
+      }
+    }
+  ]
+}

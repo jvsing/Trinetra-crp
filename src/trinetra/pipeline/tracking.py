@@ -2,7 +2,9 @@
 
 ``CentroidTracker`` links detections frame-to-frame by greedy nearest-centroid
 matching (globally sorted by distance) within ``max_distance`` pixels, and
-tolerates up to ``max_missed`` missing frames before closing a track.
+tolerates up to ``max_missed`` missing frames before closing a track. With
+``motion_model="constant_velocity"`` each track is matched against its predicted
+position (last position plus a smoothed velocity) instead of its last one.
 
 Velocities are in **pixels / second** — no microscope calibration is available,
 so µm/s is never reported (spec §17).
@@ -12,8 +14,12 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass, field
+from typing import Literal
 
 from .detection import Detection
+
+MotionModel = Literal["none", "constant_velocity"]
+VELOCITY_ALPHA = 0.5  # weight of the newest step in the velocity's moving average
 
 
 @dataclass
@@ -44,20 +50,43 @@ class Track:
 
 
 class CentroidTracker:
-    def __init__(self, max_distance: float = 25.0, max_missed: int = 2) -> None:
+    def __init__(self, max_distance: float = 25.0, max_missed: int = 2, motion_model: MotionModel = "none") -> None:
+        if motion_model not in ("none", "constant_velocity"):
+            raise ValueError(f"unknown motion_model {motion_model!r}")
         self.max_distance = max_distance
         self.max_missed = max_missed
+        self.motion_model = motion_model
         self._active: list[Track] = []
         self._closed: list[Track] = []
         self._next_id = 1
+        self._velocity: dict[int, tuple[float, float]] = {}  # track id -> px per frame index
+
+    def _predicted(self, tr: Track, frame_index: int) -> tuple[float, float]:
+        """Where ``tr`` should be at ``frame_index``; bridges missed frames too."""
+        last = tr.points[-1]
+        vx, vy = self._velocity.get(tr.id, (0.0, 0.0))
+        steps = frame_index - last.frame_index
+        return last.x + vx * steps, last.y + vy * steps
+
+    def _update_velocity(self, tr: Track) -> None:
+        prev, cur = tr.points[-2], tr.points[-1]
+        steps = cur.frame_index - prev.frame_index
+        vx, vy = (cur.x - prev.x) / steps, (cur.y - prev.y) / steps
+        if tr.id in self._velocity:
+            ox, oy = self._velocity[tr.id]
+            vx, vy = VELOCITY_ALPHA * vx + (1 - VELOCITY_ALPHA) * ox, VELOCITY_ALPHA * vy + (1 - VELOCITY_ALPHA) * oy
+        speed = math.hypot(vx, vy)
+        if speed > self.max_distance:  # a runaway prediction would never match again
+            vx, vy = vx * self.max_distance / speed, vy * self.max_distance / speed
+        self._velocity[tr.id] = (vx, vy)
 
     def update(self, detections: list[tuple[int, Detection]], frame_index: int, t: float) -> None:
         """``detections`` is ``[(flat_index, Detection), ...]`` for one frame."""
         pairs = []
         for ti, tr in enumerate(self._active):
-            last = tr.points[-1]
+            px, py = self._predicted(tr, frame_index)
             for di, (_, d) in enumerate(detections):
-                dist = math.hypot(d.cx - last.x, d.cy - last.y)
+                dist = math.hypot(d.cx - px, d.cy - py)
                 if dist <= self.max_distance:
                     pairs.append((dist, ti, di))
         pairs.sort()
@@ -72,6 +101,8 @@ class CentroidTracker:
             tr = self._active[ti]
             tr.points.append(TrackPoint(frame_index, t, d.cx, d.cy, flat))
             tr.missed = 0
+            if self.motion_model == "constant_velocity":
+                self._update_velocity(tr)
         still_active = []
         for ti, tr in enumerate(self._active):
             if ti not in used_t:

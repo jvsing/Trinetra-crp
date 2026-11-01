@@ -342,6 +342,17 @@ Changes to `training/kaggle_train.py` (see T7):
 
 **Recipe R1** = E1 plus every S1 change that passed its gate.
 
+**S1 result (measured, 2026-10-30; `training/runs/EXPERIMENTS.md`).** No S1 change passed, so **R1 = E1**
+(merged labels, v7 augmentation).
+- E1 val macro interior F1 **0.906** (13: 0.963, 22: 0.966, 52: 0.788). Video 52 is the hard one.
+- δ_seed = 0.0043, so g stays at the floor (0.01 / 0.02). Per video the seed alone moved video 52 by 0.015,
+  more than g, so rule 3 can reject a real gain on one video by chance. Rule 3 stays as written; a
+  candidate that fails only rule 3 on video 52 gets a second seed before it is dropped.
+- E3 (three classes): −0.006, and cluster recall 0.00 on val, so both of its gates fail. Labels stay merged.
+- E4 (scale 0.5, hsv_v 0.5): +0.0025, within noise. Dropped.
+- The calibrated confidence ranged 0.10–0.275 across runs. The F1 curve is flat there, so the
+  threshold choice costs little.
+
 ### Session S2: resolution (decisive) and model size
 
 | ID | Hypothesis | Exact change | Compared against | Cost (est.) | Gate |
@@ -359,6 +370,16 @@ Changes to `training/kaggle_train.py` (see T7):
 **Session S2 total: 0.55 + 0.60 + 1.52 + 0.36 = 3.03 h (+1.49 h if E8 runs).**
 
 **Recipe R2** = winner of E5/E6 (and n vs s decided).
+
+**S2 result (measured, 2026-10-31; `training/runs/EXPERIMENTS.md`).** R2 = R1 = E1 (YOLO11s at 640).
+- E7 (YOLO11n): 0.899, −0.007. It is inside its own gate (≥ E1 − 0.01) but loses 0.034 on video 22, and the
+  CPU budget is not tight (88 ms per frame for s), so s stays the default.
+- E6 (1024): 0.900, −0.006, 1 of 3 videos better, against a gate of +0.02. Resolution is not a lever,
+  so **E10 (P2 head) is skipped**, as planned.
+- Cost: E6 needs about 2.1 h end to end (1.4–1.5 h training plus building the disk cache and validating at 1024),
+  not 1.52 h. The first E6 run crashed after training (`.npy` cache files were read as images; fixed in
+  42a3111) and was rerun in S2b. The Zenodo download took 239 s in S1 and 1,766 s in S2b, so plan with
+  0.1–0.5 h of overhead per session.
 
 ### Session S3: temporal input; P2 only if resolution won
 
@@ -381,6 +402,10 @@ Changes to `training/kaggle_train.py` (see T7):
 **Session S3 total: 0.55 + 0.1 + 0.60…1.52 + (0.80) = 1.25–2.97 h.**
 
 **Recipe R3** = R2 plus E9 or E10 if they won.
+
+**S3 result (measured, 2026-10-31).** R3 = R2 = E1. E9 (temporal) scored 0.9075, +0.002 against a gate of
++0.02; interior background FP did not fall (603 vs 588). Recall rose on the fastest third of sperm
+(0.952 vs 0.940) and fell on the slowest third (0.873 vs 0.892). The session took 1.02 h.
 
 ### Session S4: self-training on unlabelled clips
 
@@ -416,6 +441,18 @@ Changes to `training/kaggle_train.py` (see T7):
 | 1024 | 0.25 h | 3.34 h | 0.55 h | 4.14 h |
 
 If R3 is temporal, the pseudo images are temporal stacks too, built from the same decoded neighbours.
+
+**S4 result (measured, 2026-10-31).** The teacher E11T reproduced E1 exactly (same seed, identical
+scores). Pseudo-labelling kept 2,425 of 5,484 frames (56 % dropped as ambiguous; 127,817 boxes) in 21 min.
+The student E11 scored 0.9111, +0.005 against a gate of +0.01, with 2 of 3 videos better: not kept, so
+R4 = E1 for now. Recall rose in every speed third and misses with no candidate fell by a quarter (849 to
+634); interior background FP did not fall (583 vs 588). The drop rate is above half, so step 4's rerun at
+`max_ambiguous=0.3` applies (about 2.5 h, needs approval). The session took 2.37 h.
+
+**S4b result (measured, 2026-11-01).** At `max_ambiguous=0.3` the filter kept 4,176 pseudo images (24 %
+dropped; 247,729 boxes). The student E11b scored 0.9042 (-0.002 vs E1, -0.007 vs E11; video 52 -0.012) and
+interior background FP rose (634 vs 588). Self-training is not kept: **R4 = E1**, the final recipe for S5.
+The session took 3.04 h.
 
 ### Session S5: confirm, export, unseal
 
@@ -454,7 +491,7 @@ If R3 is temporal, the pseudo images are temporal stacks too, built from the sam
 | YOLO11m vs s | 2.5× | FLOPs 68.1 vs 21.6 G (3.15×); T4-TensorRT 4.7 vs 2.5 ms (1.88×) [U1]. Training includes the backward pass, so I take the middle |
 | P2 head | 1.35× | +33 % FLOPs for `yolo26s-p2` vs `yolo26s` [S20, S21b]; +29 % on VisDrone [S16] |
 | Temporal input | 1.0× | Only the input data changes; first-conv cost is the same |
-| DDP on 2×T4 | 1.7× on the training part only (validation runs on rank 0) | R3 §4 estimates 1.6–1.9×. **Not measured.** A risk with Kaggle's few vCPUs (data loading); E1 measures it |
+| DDP on 2×T4 | 1.7× on the training part only (validation runs on rank 0) | R3 §4 estimates 1.6–1.9×. **Measured in S1:** DDP ran on both GPUs, 36–37 s per epoch at 640 (estimate 35.7 s) |
 
 **Formula:**
 `s/epoch = N_train × 13.18 ms × size × model ÷ 1.7 + N_val × 4.39 ms × size × model`,
@@ -480,6 +517,11 @@ with N_train = 4,110 and N_val = 876.
 - So download + extraction + dataset build = **1,949 s ≈ 32.5 min**.
 - Pip install runs before the timer: +1–2 min (estimate).
 - **Plan with 0.55 h per session.** Kaggle counts session time, so this overhead uses quota.
+- **Measured in S1:** download 6.32 GB in 239 s, dataset build 2 s; the first run started at 292 s. Overhead is
+  **≈ 0.1 h per session**, not 0.55 h (Zenodo was much faster than during v7). Each s@640 run took
+  0.65 h including export and prediction (estimate 0.60). S1 took 2.68 h in total (estimate 2.95).
+- **Quota is charged per session hour, not per GPU:** S1 used 9,655 s of quota for a 2.68 h (9,648 s) session
+  on two T4s.
 
 **Saving that overhead.**
 - If the session is started from the Kaggle **website** with the dataset `vlbthambawita/visemtracking` added as input, the existing `video_root_under("/kaggle/input")` finds it and skips the download.
@@ -508,7 +550,7 @@ with N_train = 4,110 and N_val = 876.
 | Session | Runs | Hours (est., DDP) | Suggested window | Quota week |
 |---|---|---|---|---|
 | — | Phase 0 and Phase 1 (local code) | 0 | 29–30 Oct | — |
-| S1 | E1, E2, E3, E4 | 2.95 | 30 Oct (before 31 Oct 00:00 UTC) | Current week: 1.46 used + 2.95 = 4.4 of 30 |
+| S1 | E1, E2, E3, E4 | 2.95 (**measured 2.68**) | 30 Oct (done) | Current week: 4.14 of 30 h used after S1 |
 | S2 | E5, E6, E7 (+E8) | 3.03 (4.52) | 31 Oct – 1 Nov | New week (30 h) |
 | S3 | E9 (+E10) | 1.25–2.97 | 1–2 Nov | New week |
 | S4 | Teacher + E11 | 2.11–4.14 | 2–3 Nov | New week |
@@ -681,11 +723,22 @@ Done when `weights/evaluation.json` regenerates from the shipped ONNX with exact
 
 **Only measured numbers.** Targets from this plan must not appear as results.
 
+**Phase 6 result (measured, 2026-11-01).** No Kaggle session: the final recipe is E1 and its seed replicate
+(E12) is E2. Test macro interior F1: E1 0.864, E2 0.870, E11 0.893 (all three videos better), E11b 0.882.
+On the video-11 benchmark the shipped v7 scores 0.885 interior, E11 0.872, E1 0.848, so replacing `weights/`
+would not improve the app. Decision (user, 2026-11-01): keep v7; no `training/runs/v8/`. The model card
+reports the study, with E11's test score marked as read after it was rejected on val.
+
 ### Phase 7 (optional): tracking
 
 **T14.** Constant-velocity motion model + `scripts/eval_tracking.py` + tests: two crossing tracks keep their IDs with `constant_velocity`, and swap with `none`.
 
 Done when the evaluation table (§8) is written to `docs/` and the default is decided by it.
+
+**Phase 7 result (measured, 2026-11-01).** `docs/tracking-evaluation.md`. On the six exported val/test
+videos (12, 14 and 47 are not on disk), at 25 px constant velocity had more ID switches (oracle 47 vs 35,
+E1 detections 307 vs 259) and lower mean IDF1 (0.961 vs 0.966, 0.748 vs 0.768), with IDF1 down on the
+motile video 22. The default stays `motion_model="none"`, `max_distance` 25.
 
 ---
 

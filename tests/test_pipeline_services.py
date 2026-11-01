@@ -170,6 +170,36 @@ class TestTracker:
         tr.update([(1, Detection(1, 0, 0, 1, 1, 50.0, 0.0, 4, 0.5))], 1, 0.1)
         assert len(tr.finish()) == 2
 
+    @staticmethod
+    def _crossing(motion_model):
+        """Two heads 4 px apart in y pass each other at 8 px per frame; returns {start y: end y}."""
+        from trinetra.pipeline.detection import Detection
+
+        tr = CentroidTracker(max_distance=15, motion_model=motion_model)
+        for f in range(13):
+            dets = [(2 * f, Detection(f, 0, 0, 1, 1, 8.0 * f, 50.0, 4, 0.5)),
+                    (2 * f + 1, Detection(f, 0, 0, 1, 1, 100.0 - 8.0 * f, 54.0, 4, 0.5))]
+            tr.update(dets, f, f / 10)
+        return {t.points[0].y: t.points[-1].y for t in tr.finish()}
+
+    def test_crossing_tracks_swap_without_motion_model(self):
+        assert self._crossing("none") == {50.0: 54.0, 54.0: 50.0}
+
+    def test_crossing_tracks_keep_ids_with_constant_velocity(self):
+        assert self._crossing("constant_velocity") == {50.0: 50.0, 54.0: 54.0}
+
+    def test_constant_velocity_bridges_a_missed_frame(self):
+        from trinetra.pipeline.detection import Detection
+
+        tr = CentroidTracker(max_distance=5, motion_model="constant_velocity")
+        for f in (0, 1, 2, 4):  # frame 3 missed; the head is 8 px further on at frame 4 than at frame 3
+            tr.update([(f, Detection(f, 0, 0, 1, 1, 4.0 * f, 0.0, 4, 0.5))], f, f / 10)
+        assert [t.length for t in tr.finish()] == [4]
+
+    def test_unknown_motion_model_rejected(self):
+        with pytest.raises(ValueError):
+            CentroidTracker(motion_model="kalman")
+
 
 # ------------------------------------------------------------------ morphology + detection
 class TestMorphology:

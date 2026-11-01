@@ -104,17 +104,18 @@ def gantt():
     tasks = [("Problem definition & planning", 1, 1), ("Literature review", 1, 2), ("Dataset study (VISEM, VISEM-Tracking)", 2, 2),
              ("Video loading & preprocessing", 3, 2), ("Detector design & tuning", 4, 2), ("Tracking & kinematics", 5, 2),
              ("Motility & morphology rules", 6, 2), ("Evaluation against annotations", 7, 2), ("Report generation & AI step", 8, 2),
-             ("Streamlit app & FastAPI backend", 8, 3), ("Testing & bug fixing", 9, 3), ("Documentation & final report", 10, 3)]
-    _, ax = plt.subplots(figsize=(10, 5))
+             ("Streamlit app & FastAPI backend", 8, 3), ("Testing & bug fixing", 9, 3), ("Documentation & final report", 10, 3),
+             ("Trained detector, study, validation", 13, 1)]
+    _, ax = plt.subplots(figsize=(10, 5.3))
     for i, (_, s, d) in enumerate(tasks):
         ax.barh(i, d, left=s - 0.5, color=[BLUE, NAVY, GREEN, ORANGE][i % 4], height=0.6)
     ax.set_yticks(range(len(tasks)))
     ax.set_yticklabels([t for t, _, _ in tasks])
     ax.invert_yaxis()
-    ax.set_xticks(range(1, 13))
-    ax.set_xticklabels([f"W{i}" for i in range(1, 13)])
-    ax.set_xlim(0.5, 12.5)
-    ax.set_xlabel("Project week (20 July – 9 October 2026)")
+    ax.set_xticks(range(1, 14))
+    ax.set_xticklabels([f"W{i}" for i in range(1, 13)] + ["Ext."])
+    ax.set_xlim(0.5, 13.5)
+    ax.set_xlabel("Project week (20 July – 9 October 2026); Ext. = extension, 28 October – 1 November 2026")
     ax.grid(axis="x", alpha=0.3)
     save("gantt.png")
 
@@ -205,6 +206,66 @@ def timings():
     save("timings.png")
 
 
+def detector_compare():
+    """Trained model vs classical baseline on the held-out frames (weights/evaluation.json)."""
+    ev = json.loads((ROOT / "weights" / "evaluation.json").read_text())["splits"]["held_out"]
+    keys = [("precision", "Precision"), ("recall", "Recall"), ("f1", "F1-score"), ("average_precision", "AP")]
+    _, ax = plt.subplots(figsize=(8, 3.8))
+    for j, (src, c, lab) in enumerate([("classical_baseline", GREY, "Classical top-hat baseline"),
+                                       ("trained_yolo11s", BLUE, "Trained YOLO11s")]):
+        bars = ax.bar([i + (j - 0.5) * 0.38 for i in range(len(keys))], [ev["full_frame"][src][k] for k, _ in keys], 0.38,
+                      color=c, label=lab)
+        ax.bar_label(bars, fmt="%.3f", fontsize=9, padding=2)
+    ax.set_xticks(range(len(keys)))
+    ax.set_xticklabels([lab for _, lab in keys])
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("score (held-out frames 700–1399)")
+    ax.legend(frameon=False, loc="upper left", ncol=2)
+    save("detector_compare.png")
+
+
+STUDY = [("E1", "baseline"), ("E2", "seed 1"), ("E3", "3 classes"), ("E4", "augment"), ("E7", "YOLO11n"),
+         ("E6", "1024 px"), ("E9", "temporal"), ("E11", "pseudo-labels"), ("E11b", "pseudo, loose")]
+
+
+def study_results():
+    """Val (decides) and test (reported) macro interior F1 of every experiment."""
+    runs = ROOT / "training" / "runs"
+    val = [json.loads((runs / e / "scores.json").read_text())["val"]["macro"]["f1_interior"] for e, _ in STUDY]
+    test = [json.loads((runs / e / "test_scores_sealed.json").read_text())["test"]["macro"]["f1_interior"] for e, _ in STUDY]
+    _, ax = plt.subplots(figsize=(10, 4))
+    for j, (vals, c, lab) in enumerate([(val, BLUE, "Validation videos 13, 22, 52 (used to decide)"),
+                                        (test, ORANGE, "Test videos 11, 60, 82 (read once, at the end)")]):
+        bars = ax.bar([i + (j - 0.5) * 0.38 for i in range(len(STUDY))], vals, 0.38, color=c, label=lab)
+        ax.bar_label(bars, fmt="%.3f", fontsize=8, padding=2, rotation=90)
+    ax.set_xticks(range(len(STUDY)))
+    ax.set_xticklabels([f"{e}\n{n}" for e, n in STUDY], fontsize=10)
+    ax.set_ylim(0.8, 0.95)
+    ax.set_ylabel("macro interior F1")
+    ax.legend(frameon=False, loc="upper left", fontsize=10)
+    save("study_results.png")
+
+
+def clinical_motility():
+    """App motility percentages against the laboratory's, one point per participant (docs/clinical-validation.json)."""
+    cv = json.loads((ROOT / "docs" / "clinical-validation.json").read_text(encoding="utf-8"))
+    _, axes = plt.subplots(1, 3, figsize=(11, 3.8))
+    for ax, (k, lab, c) in zip(axes, [("progressive", "Progressive", GREEN), ("non_progressive", "Non-progressive", ORANGE),
+                                      ("immotile", "Immotile", RED)]):
+        xs = [v["lab"][k] for v in cv["videos"]]
+        ys = [v["app"][k] for v in cv["videos"]]
+        ax.scatter(xs, ys, color=c, s=28)
+        ax.plot([0, 100], [0, 100], ls="--", color=GREY, lw=1)
+        ax.set_xlim(0, 100)
+        ax.set_ylim(0, 100)
+        ax.set_aspect("equal")
+        s = cv["summary"][k]
+        ax.set_title(f"{lab}: r = {s['pearson_r']}, |diff| = {s['mean_abs_diff_pp']} pp", fontsize=11)
+        ax.set_xlabel("laboratory (%)")
+    axes[0].set_ylabel("app, 30-second clip (%)")
+    save("clinical_motility.png")
+
+
 def collect():
     """Copy the pipeline's own figures (by title) and the result data next to the charts."""
     wanted = {"Detection overlay": "pipe_01.png", "Trajectories": "pipe_02.png", "Morphology categories": "pipe_05.png",
@@ -219,6 +280,6 @@ def collect():
 
 if __name__ == "__main__":
     for fn in (pipeline, detector_steps, motility_rules, gantt, tune_vs_hold, iou_sweep, param_sweeps,
-               motility_compare, kinematics, timings, collect):
+               motility_compare, kinematics, timings, detector_compare, study_results, clinical_motility, collect):
         fn()
     print(f"assets written to {F}")

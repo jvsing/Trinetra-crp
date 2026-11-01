@@ -43,7 +43,7 @@ from pathlib import Path, PurePosixPath
 import cv2
 import numpy as np
 
-SESSION = os.environ.get("TRINETRA_SESSION", "S1")
+SESSION = os.environ.get("TRINETRA_SESSION", "S4b")
 ULTRALYTICS_VERSION = "8.4.191"  # the version v7 was trained with
 ZENODO_URL = "https://zenodo.org/records/7293726/files/VISEM-Tracking.zip?download=1"  # official, CC BY 4.0
 STRIDE = 5  # 49.8 fps -> ~10 fps; neighbouring frames are near-duplicates
@@ -73,7 +73,43 @@ SESSIONS = {
         dict(id="E3", note="original 3 classes", labels="three", est_h=0.60),
         dict(id="E4", note="wider scale and brightness jitter", labels="merged", scale=0.5, hsv_v="auto", est_h=0.60),
     ],
-    # S2-S5 are written after the previous session's gates (plan §5); each builds on the winning recipe.
+    # S1 kept nothing, so R1 = E1 and E1 is S2's control (plan §5: E5 is skipped). Est. hours scaled by the
+    # measured S1 rate (0.65 h per s@640 run). E7 first, so an out-of-memory E6 cannot cost it.
+    "S2": [
+        dict(id="E7", note="YOLO11n (3.5x cheaper)", labels="merged", model="yolo11n.pt", est_h=0.40),
+        dict(id="E6", note="train and infer at 1024 (768x1024 ONNX)", labels="merged", imgsz=1024,
+             cache="disk", est_h=1.65),  # RAM cache at 1024 needs ~2x 9.7 GB per DDP rank (plan §6.4)
+    ],
+    # S2's E6 trained but failed at prediction (the disk cache's .npy files were read as images); rerun alone.
+    "S2b": [
+        dict(id="E6", note="train and infer at 1024 (768x1024 ONNX)", labels="merged", imgsz=1024,
+             cache="disk", est_h=1.65),
+    ],
+    # S2 kept nothing (R2 = E1, s@640), so E10 (P2) is skipped and S3 tests the temporal input alone.
+    "S3": [
+        dict(id="E9", note="temporal input: grey frames t-5, t, t+5 as B, G, R", labels="merged", input="temporal",
+             est_h=0.75),
+    ],
+    # S3 kept nothing (R3 = E1). A teacher from an earlier session cannot be loaded (no datasets in API sessions),
+    # so S4 retrains R3 as the teacher, then trains the student on human + pseudo labels. The teacher threshold is
+    # 0.4, not E1's calibrated 0.1: E1's F1 is flat from 0.1 to 0.3, and pseudo-labels need precision (tau_hi 0.55).
+    # The student caches to disk: ~9,600 images in RAM need ~2x 8.8 GB per DDP rank, more than the session has.
+    "S4": [
+        dict(id="E11T", note="teacher: R3 (= E1) retrained in this session", labels="merged", est_h=0.70),
+        dict(id="E11", note="student: human labels + pseudo-labels from ~5,500 unlabelled clip frames", labels="merged",
+             cache="disk", est_h=2.0,
+             pseudo=dict(teacher="E11T", conf=0.4, clips=None, frames_per_clip=12, max_ambiguous=0.2, radius=10)),
+    ],
+    # S4 dropped 56 % of the pseudo images as ambiguous (plan §5 step 4: rerun at 0.3 if more than half go).
+    # Training is deterministic for a fixed seed (E11T reproduced E1 exactly), so the retrained teacher is the
+    # same model and the filter is the only change.
+    "S4b": [
+        dict(id="E11T", note="teacher: R3 (= E1) retrained in this session", labels="merged", est_h=0.70),
+        dict(id="E11b", note="student: E11 with the looser ambiguity filter (max_ambiguous 0.3)", labels="merged",
+             cache="disk", est_h=2.2,
+             pseudo=dict(teacher="E11T", conf=0.4, clips=None, frames_per_clip=12, max_ambiguous=0.3, radius=10)),
+    ],
+    # S5 is written after S4's gate (plan §5).
     # A self-training experiment adds pseudo=dict(teacher=<experiment ID in this session, or a .pt path>,
     # conf=<the teacher's val-calibrated threshold>, clips=None, frames_per_clip=12, max_ambiguous=0.2, radius=10).
     "smoke": [
@@ -408,11 +444,16 @@ def add_pseudo_labels(data_yaml: Path, exp: dict, clips_base: Path) -> Path:
 
 
 # ------------------------------------------------------------------ training and export
+MULTI_GPU = True  # set to False for the rest of the session if multi-GPU training fails once
+
+
 def device():
     import torch
 
     n = torch.cuda.device_count()
-    return [0, 1] if n >= 2 else 0 if n == 1 else "cpu"  # DDP on both T4s; batch must divide by the GPU count
+    if n >= 2 and MULTI_GPU:
+        return [0, 1]  # DDP on both T4s; batch must divide by the GPU count
+    return 0 if n else "cpu"
 
 
 def native_hw(imgsz: int, frame_hw=(480, 640)) -> tuple[int, int]:
@@ -423,11 +464,17 @@ def native_hw(imgsz: int, frame_hw=(480, 640)) -> tuple[int, int]:
     return int(h), imgsz
 
 
+def valtest_images(data_dir: Path) -> list[Path]:
+    """Val and test frames of a built dataset; cache="disk" leaves .npy files beside them, which are skipped."""
+    return sorted(p for split in ("val", "test") for p in (data_dir / split / "images").iterdir()
+                  if p.suffix in (".jpg", ".png"))
+
+
 def predict_valtest(weights: Path, data_dir: Path, imgsz: int) -> dict:
     from ultralytics import YOLO
 
     model = YOLO(str(weights))
-    images = sorted(p for split in ("val", "test") for p in (data_dir / split / "images").iterdir())
+    images = valtest_images(data_dir)
     out: dict = {}
     for i in range(0, len(images), 32):
         batch = images[i:i + 32]
@@ -442,6 +489,7 @@ def predict_valtest(weights: Path, data_dir: Path, imgsz: int) -> dict:
 
 
 def run_experiment(exp: dict, root: Path, summary: dict, clips_base: Path) -> dict:
+    global MULTI_GPU
     from ultralytics import YOLO
 
     t = time.time()
@@ -454,9 +502,16 @@ def run_experiment(exp: dict, root: Path, summary: dict, clips_base: Path) -> di
         args["hsv_v"] = summary["brightness"]["hsv_v_auto"]
     if kind == "temporal":
         args.update(hsv_h=0.0, hsv_s=0.0)  # the channels are different frames; colour jitter would mix them
-    model = YOLO(args.pop("model"))
-    model.train(data=str(data_yaml), project=str(WORK / "runs"), name=exp["id"], exist_ok=True, device=device(),
-                plots=True, **args)
+    weights, dev = args.pop("model"), device()
+    train = dict(data=str(data_yaml), project=str(WORK / "runs"), name=exp["id"], exist_ok=True, plots=True, **args)
+    try:
+        YOLO(weights).train(device=dev, **train)
+    except Exception as e:  # multi-GPU training is the least tested path: fall back to one GPU for the session
+        if not isinstance(dev, list):
+            raise
+        log(f"multi-GPU training failed ({type(e).__name__}: {e}); retrying {exp['id']} on one GPU")
+        MULTI_GPU, dev = False, 0
+        YOLO(weights).train(device=dev, **train)
     run_dir = next((WORK / "runs").rglob(f"{exp['id']}/weights/last.pt")).parent.parent
     out = EXPORT / exp["id"]
     out.mkdir(parents=True, exist_ok=True)
@@ -474,7 +529,7 @@ def run_experiment(exp: dict, root: Path, summary: dict, clips_base: Path) -> di
     shutil.move(onnx, out / f"{exp['id']}.onnx")
     return {"id": exp["id"], "status": "done", "note": exp.get("note"), "labels": exp["labels"], "input": kind,
             "train_hours": round(train_h, 3),
-            "total_hours": round((time.time() - t) / 3600, 3), "input_hw": [h, w],
+            "total_hours": round((time.time() - t) / 3600, 3), "input_hw": [h, w], "device": dev,
             "args": {k: v for k, v in args.items() if k not in ("project", "name")}}
 
 
