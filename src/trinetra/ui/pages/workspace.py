@@ -28,8 +28,34 @@ settings = get_settings()
 
 
 @st.cache_resource
-def load_ground_truth() -> GroundTruth:
-    return GroundTruth.load(S.SAMPLE_GT, max_frame=S.GT_VERIFIED_FRAMES)
+def load_ground_truth(sample: str) -> GroundTruth:
+    s = S.SAMPLES[sample]
+    return GroundTruth.load(s.gt, max_frame=s.gt_max_frame)
+
+
+def render_sample(running: bool) -> dict | None:
+    """Pick one of the bundled test videos, see it, and read plainly how much its accuracy can be trusted."""
+    st.session_state.setdefault("sample_choice", S.DEFAULT_SAMPLE)
+    st.segmented_control("Test video", list(S.SAMPLES), key="sample_choice", disabled=running, required=True,
+                         format_func=lambda k: f"Video {k}" + (" · held out" if not S.SAMPLES[k].seen_in_training else ""))
+    sample = S.SAMPLES[st.session_state["sample_choice"] or S.DEFAULT_SAMPLE]
+    try:
+        info = probe(str(sample.video), sample.video.name, sample.video.stat().st_mtime)
+    except (VideoValidationError, OSError) as exc:
+        ui.callout("error", f"{sample.title} can't be read", str(getattr(exc, "message", exc)))
+        return None
+    preview, facts = st.columns([1, 1], gap="medium")
+    with preview:
+        st.video(str(sample.video), muted=True)
+    with facts:
+        st.html(f'<div class="tn-file">{ui.icon("film")}<div><strong>{html.escape(sample.video.name)}</strong>'
+                f"<span>{html.escape(sample.title)} · {html.escape(sample.annotation)}</span></div></div>")
+        ui.meta_list(video_facts(info))
+    if sample.seen_in_training:
+        ui.callout("warning", "Seen in training", sample.note)
+    else:
+        ui.callout("success", "Held out from training", sample.note)
+    return info
 
 
 @st.cache_resource
@@ -190,54 +216,46 @@ yolo_ok, yolo_reason = yolo_status()
 ui.page_header("Video analysis", "Choose a microscopy video, review the settings, then run the 11-step analysis pipeline.")
 stepper_slot = st.empty()
 
-# 1. Input
-ui.section("Input", "Use the annotated sample, or upload your own phase-contrast recording.", step=1)
-with st.container(key="tn_source"):
-    source = st.radio(
-        "Video source", [S.SOURCE_SAMPLE, S.SOURCE_UPLOAD], format_func=SOURCE_LABELS.get, key="input_source",
-        captions=[f"{S.SAMPLE_TITLE} · 30 s clip with expert annotations, so detection accuracy is measured.",
-                  f"AVI, MP4 or MOV up to {S.MAX_UPLOAD_MB} MB. Drag and drop or browse."],
-        horizontal=True, label_visibility="collapsed", disabled=running, persist_state="session", width="stretch")
-
+# Two columns: what goes in (input, configuration) on the left; running it, and its latest result, on the right.
+main, side = st.columns([2, 1], gap="medium")
 info: dict | None = None
-with st.container(border=True, key="tn_input_detail"):
-    if source == S.SOURCE_SAMPLE:
-        try:
-            info = probe(str(S.SAMPLE_VIDEO), S.SAMPLE_VIDEO.name, S.SAMPLE_VIDEO.stat().st_mtime)
-        except (VideoValidationError, OSError) as exc:
-            ui.callout("error", "The bundled sample can't be read", str(getattr(exc, "message", exc)))
-        else:
-            st.html(f'<div class="tn-file">{ui.icon("film")}<div><strong>{html.escape(S.SAMPLE_VIDEO.name)}</strong>'
-                    f"<span>First 30 s of VISEM video 11_09.01.23_JMA · expert boxes for frames 0–"
-                    f"{S.GT_VERIFIED_FRAMES - 1:,}</span></div></div>")
-            ui.meta_list(video_facts(info))
-    else:
-        render_upload(running)
-        upload = st.session_state.get("upload")
-        info = upload.get("info") if upload and not upload.get("error") else None
+with main:
+    with ui.panel("input", "Input", "Use the annotated sample, or upload your own phase-contrast recording.", step=1):
+        with st.container(key="tn_source"):
+            source = st.radio(
+                "Video source", [S.SOURCE_SAMPLE, S.SOURCE_UPLOAD], format_func=SOURCE_LABELS.get, key="input_source",
+                captions=["VISEM-Tracking test videos 11, 60 and 82 with expert annotations, so detection accuracy "
+                          "is measured.",
+                          f"AVI, MP4 or MOV up to {S.MAX_UPLOAD_MB} MB. Drag and drop or browse."],
+                horizontal=True, label_visibility="collapsed", disabled=running, persist_state="session", width="stretch")
+        with st.container(key="tn_input_detail"):
+            if source == S.SOURCE_SAMPLE:
+                info = render_sample(running)
+            else:
+                render_upload(running)
+                upload = st.session_state.get("upload")
+                info = upload.get("info") if upload and not upload.get("error") else None
 
-selection = S.resolve_input(source, st.session_state.get("upload"))
+    selection = S.resolve_input(source, st.session_state.get("upload"),
+                                st.session_state.get("sample_choice") or S.DEFAULT_SAMPLE)
 
-# 2. Configuration
-ui.section("Configuration", "The defaults reproduce the measured results. Adjust them under Advanced settings.", step=2)
-values = S.settings_values(st.session_state)
-changed = S.changed_settings(values)
-ui.chips(settings_summary(values, yolo_ok), "Current analysis settings")
-with st.container(horizontal=True, vertical_alignment="center", gap="small"):
-    st.caption(f"{len(changed)} setting{'s' if len(changed) != 1 else ''} changed from the defaults." if changed
-               else "All settings are at their defaults.")
-    if changed:
-        st.button("Reset to defaults", key="reset_settings", type="tertiary", on_click=S.reset_settings,
-                  disabled=running, icon=":material/restart_alt:")
-render_advanced(running, yolo_ok, yolo_reason)
+    with ui.panel("config", "Configuration", "The defaults reproduce the measured results. Adjust them under Advanced settings.",
+                  step=2):
+        values = S.settings_values(st.session_state)
+        changed = S.changed_settings(values)
+        ui.chips(settings_summary(values, yolo_ok), "Current analysis settings")
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            st.caption(f"{len(changed)} setting{'s' if len(changed) != 1 else ''} changed from the defaults." if changed
+                       else "All settings are at their defaults.")
+            if changed:
+                st.button("Reset to defaults", key="reset_settings", type="tertiary", on_click=S.reset_settings,
+                          disabled=running, icon=":material/restart_alt:")
+        render_advanced(running, yolo_ok, yolo_reason)
 
-# 3. Analyse
-ui.section("Analyse", "Runs validation, sampling, preprocessing, detection, tracking, motility, morphology, "
-           "evaluation, figures, report and interpretation on this server.", step=3)
 problems = []
 if selection is None:
     problems.append("Upload a supported video, or choose the bundled sample." if source == S.SOURCE_UPLOAD
-                    else "The bundled sample is unavailable.")
+                    else "The bundled test video is unavailable.")
 elif info and (err := S.validate_start(float(values["cfg_start_s"]), info.get("duration_s"))):
     problems.append(err + " Lower it under Advanced settings.")
 
