@@ -28,10 +28,44 @@ SAMPLE_GT = ROOT / "samples" / "visem_tracking_11_gt.json"
 SAMPLE_TITLE = "VISEM-Tracking video 11"
 GT_VERIFIED_FRAMES = 1400  # MP4 ↔ annotation frame alignment verified for source frames 0–1399
 
+
+@dataclass(frozen=True)
+class Sample:
+    """A bundled test video with expert boxes. ``seen_in_training`` is said plainly in the UI: accuracy measured on a
+    video the shipped model was trained on is optimistic."""
+
+    key: str
+    title: str
+    video: Path
+    gt: Path
+    gt_max_frame: int | None  # source frames at or beyond this are not scored (None: all annotated frames)
+    annotation: str
+    seen_in_training: bool
+    note: str
+
+
+# The improvement study's test split (videos 11, 60, 82; scripts/make_test_samples.py bundles 60 and 82).
+SAMPLES: dict[str, Sample] = {s.key: s for s in [
+    Sample("11", SAMPLE_TITLE, SAMPLE_VIDEO, SAMPLE_GT, GT_VERIFIED_FRAMES,
+           f"expert boxes on every frame 0–{GT_VERIFIED_FRAMES - 1:,}", False,
+           "Held out: the shipped model was never trained on this video. Its confidence threshold was tuned on frames "
+           "0–695, so the rest of the clip is fully unseen."),
+    Sample("60", "VISEM-Tracking video 60", ROOT / "samples" / "visem_tracking_60.mp4",
+           ROOT / "samples" / "visem_tracking_60_gt.json", None, "expert boxes on every 5th frame", True,
+           "A test video of the improvement study, but the shipped model (v7) was trained on it, so accuracy measured "
+           "here is optimistic."),
+    Sample("82", "VISEM-Tracking video 82", ROOT / "samples" / "visem_tracking_82.mp4",
+           ROOT / "samples" / "visem_tracking_82_gt.json", None, "expert boxes on every 5th frame", True,
+           "A test video of the improvement study, but the shipped model (v7) was trained on it, so accuracy measured "
+           "here is optimistic."),
+]}
+DEFAULT_SAMPLE = "11"
+
 MAX_UPLOAD_MB = 200  # matches server.maxUploadSize in .streamlit/config.toml
 ALLOWED_EXTENSIONS = ("avi", "mp4", "mov")
 UPLOAD_DIR = Path(tempfile.gettempdir()) / "trinetra_uploads"
-HISTORY_LIMIT = 10  # each entry keeps its figures and PDF in memory
+HISTORY_DIR = ROOT / "data" / "history"  # every finished analysis is saved here and listed until deleted
+HISTORY_LIMIT = 50  # the newest this many are listed (and kept loaded); older files stay on disk
 
 SOURCE_SAMPLE, SOURCE_UPLOAD = "sample", "upload"
 ENGINE_CLASSICAL, ENGINE_YOLO = "classical_cv", "yolo"
@@ -123,6 +157,7 @@ class InputSelection:
     path: Path
     name: str
     has_ground_truth: bool
+    sample: str | None = None  # key into SAMPLES for a bundled test video
 
     @property
     def key(self) -> str:
@@ -160,10 +195,11 @@ def save_upload(name: str, data: bytes, directory: Path = UPLOAD_DIR) -> Path:
     return dest
 
 
-def resolve_input(source: str, upload: Mapping | None) -> InputSelection | None:
+def resolve_input(source: str, upload: Mapping | None, sample: str = DEFAULT_SAMPLE) -> InputSelection | None:
     """The input that would be analysed now. Only the selected source is ever returned."""
     if source == SOURCE_SAMPLE:
-        return InputSelection(SOURCE_SAMPLE, SAMPLE_VIDEO, SAMPLE_VIDEO.name, True)
+        chosen = SAMPLES.get(sample, SAMPLES[DEFAULT_SAMPLE])
+        return InputSelection(SOURCE_SAMPLE, chosen.video, chosen.video.name, True, chosen.key)
     if source == SOURCE_UPLOAD and upload and not upload.get("error") and Path(upload["path"]).exists():
         return InputSelection(SOURCE_UPLOAD, Path(upload["path"]), upload["name"], False)
     return None
