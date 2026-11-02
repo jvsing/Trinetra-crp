@@ -1,4 +1,4 @@
-"""Shared UI state: input selection, analysis settings, run gating and the session's analysis history.
+"""Shared UI state: input selection, analysis settings, run gating and the saved analysis history.
 
 Every value more than one page needs lives here, so each exists exactly once. Functions that take plain
 values are pure and unit-tested in tests/test_ui_logic.py; the few that touch ``st.session_state`` are
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import pickle
 import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -235,12 +236,44 @@ def find_entry(history: list[HistoryEntry], analysis_id: str | None) -> HistoryE
     return next((h for h in history if h.analysis_id == analysis_id), None)
 
 
+# Saved history: one pickle per analysis in HISTORY_DIR, written only by this app (record) and read back on every
+# page, so analyses and their reports survive reloads and restarts. Files that no longer load (e.g. after a code
+# change) are skipped, never fatal.
+
+def save_entry(entry: HistoryEntry, directory: Path | None = None) -> Path:
+    directory = directory or HISTORY_DIR
+    directory.mkdir(parents=True, exist_ok=True)
+    dest = directory / f"{entry.analysis_id}.pkl"
+    tmp = dest.with_suffix(".tmp")
+    tmp.write_bytes(pickle.dumps(entry, protocol=pickle.HIGHEST_PROTOCOL))
+    tmp.replace(dest)
+    return dest
+
+
+@st.cache_resource(max_entries=HISTORY_LIMIT + 10, show_spinner=False)
+def _load_entry(path: str, _mtime: float) -> HistoryEntry | None:
+    try:
+        entry = pickle.loads(Path(path).read_bytes())
+    except Exception:  # noqa: BLE001 — an unreadable file must not break the page
+        return None
+    return entry if isinstance(entry, HistoryEntry) else None
+
+
+def load_history(directory: Path | None = None, limit: int = HISTORY_LIMIT) -> list[HistoryEntry]:
+    """Saved analyses, newest first (HISTORY_DIR is read at call time, so tests can point it elsewhere)."""
+    directory = directory or HISTORY_DIR
+    if not directory.is_dir():
+        return []
+    files = sorted(directory.glob("*.pkl"), key=lambda f: f.stat().st_mtime, reverse=True)[:limit]
+    return [e for f in files if (e := _load_entry(str(f), f.stat().st_mtime)) is not None]
+
+
 def history() -> list[HistoryEntry]:
-    return st.session_state.setdefault("history", [])
+    return load_history()
 
 
 def record(entry: HistoryEntry) -> None:
-    st.session_state["history"] = add_entry(history(), entry)
+    save_entry(entry)
 
 
 # ------------------------------------------------------------------ run gating
