@@ -216,7 +216,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] { background: var(--tn-bg
 .st-key-tn_empty_action { margin-top: -84px; position: relative; }
 
 /* ------------------------------------------------------------------ definition list (metadata) */
-.tn-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--tn-space-3) var(--tn-space-4);
+.tn-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--tn-space-3) var(--tn-space-4);
   margin: 0; }
 .tn-meta-grid div { min-width: 0; }
 .tn-meta-grid dt { font-size: var(--tn-text-xs); color: var(--tn-faint); margin: 0; }
