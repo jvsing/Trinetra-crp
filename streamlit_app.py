@@ -21,7 +21,8 @@ SRC = str(Path(__file__).resolve().parent / "src")
 if SRC not in sys.path:
     sys.path.insert(0, SRC)
 
-st.set_page_config(page_title="Trinetra", page_icon="🔬", layout="wide")
+ICON = Path(__file__).resolve().parent / "static" / "trinetra_icon.png"  # the microscope mark (scripts/build_landing_assets.py)
+st.set_page_config(page_title="Trinetra", page_icon=str(ICON) if ICON.is_file() else "🔬", layout="wide")
 
 
 def _bridge_secrets() -> None:

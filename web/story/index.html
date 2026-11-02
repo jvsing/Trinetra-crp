@@ -1,394 +1,212 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" class="no-js">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Trinetra — Automated Semen Analysis</title>
-<meta name="description" content="Trinetra turns a phase-contrast microscope video into detection, tracking, motility, morphology and a 14-section report. Research prototype." />
-<meta name="theme-color" content="#f7f8fa" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="styles.css?v=8" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trinetra — from microscope video to report</title>
+  <meta name="description" content="Trinetra is an open-source deep-learning pipeline that turns sperm microscopy videos into detections, tracks, motility and morphology measurements, and a report.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
-<body>
+<body class="intro-video">
 
-<!-- Scroll-scrubbed 3D film -->
-<canvas id="stage" aria-hidden="true"></canvas>
-
-<!-- Opening film: plays and loops on its own, in the same spot the scroll film uses; fades into it on scroll -->
-<video id="heroVideo" class="hero-video" muted loop playsinline preload="none" aria-hidden="true"
-       poster="media/hero_poster.webp"></video>
-
-<!-- Loader -->
-<div class="loader" id="loader" role="status" aria-live="polite">
-  <div class="loader-ring"><span></span></div>
-  <p class="loader-label">Loading the story <span id="loaderPct" class="mono">0%</span></p>
+<!-- For a moment on opening, before the film starts. -->
+<div class="boot" id="boot" role="status">
+  <div class="boot__inner">
+    <div class="boot__ring" aria-hidden="true">
+      <svg viewBox="0 0 64 64"><circle class="boot__track" cx="32" cy="32" r="29"/><circle class="boot__fill" cx="32" cy="32" r="29" pathLength="100"/></svg>
+      <img class="boot__mark" src="../assets/logo.jpg" alt="">
+    </div>
+    <p class="boot__title">Launching Trinetra</p>
+    <p class="boot__text">A deep-learning framework that automates detection, counting, tracking, motility and morphology, end to end.</p>
+  </div>
 </div>
 
-<!-- Top bar -->
-<header class="topbar">
-  <a class="brand" href="#c1" aria-label="Trinetra — back to top">
-    <span class="brand-eye" aria-hidden="true"></span>
-    <span>Trinetra</span>
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Trinetra, back to the start">
+    <img class="brand__logo" src="../assets/logo.jpg" alt="">
+    Trinetra
   </a>
-  <nav class="chapters" aria-label="Chapters">
-    <a href="#c1" data-nav="0"><i>01</i><span>The lab</span></a>
-    <a href="#c2" data-nav="1"><i>02</i><span>Third eye</span></a>
-    <a href="#c3" data-nav="2"><i>03</i><span>Read</span></a>
-    <a href="#c4" data-nav="3"><i>04</i><span>Detect</span></a>
-    <a href="#c5" data-nav="4"><i>05</i><span>Measure</span></a>
-    <a href="#c6" data-nav="5"><i>06</i><span>Report</span></a>
-    <a href="#about" data-nav="6"><i>07</i><span>About</span></a>
+  <nav class="nav__links" aria-label="Primary">
+    <a href="#pipeline">Pipeline</a>
+    <a data-link="github" href="#" target="_blank" rel="noopener">GitHub</a>
+    <a class="pill" data-link="app" href="#">Open the app</a>
   </nav>
-  <div class="status">
-    <span class="pill" data-service="app" title="Streamlit app"><b></b>App</span>
-    <span class="pill" data-service="api" title="FastAPI backend"><b></b>API</span>
-    <a class="btn btn-sm" data-link="app" href="http://localhost:8501" target="_blank" rel="noopener">Open app</a>
-  </div>
-  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
 </header>
 
-<main id="story">
-
-  <!-- 01 · Opening. The video plays and loops by itself (#heroVideo); the captions below follow it.
-       Scrolling through this section dissolves the video into the scroll film. -->
-  <section class="hero" id="c1" style="--len: 200vh">
-    <div class="sticky">
-      <div class="copy hero-copy">
-        <p class="eyebrow">Research prototype · Minor project 2026</p>
-        <h1 class="popout" aria-label="Trinetra">
-          <span class="layer" style="--z: 4" aria-hidden="true">Trinetra</span>
-          <span class="layer" style="--z: 3" aria-hidden="true">Trinetra</span>
-          <span class="layer" style="--z: 2" aria-hidden="true">Trinetra</span>
-          <span class="layer" style="--z: 1" aria-hidden="true">Trinetra</span>
-          <span class="layer face" style="--z: 0" aria-hidden="true">Trinetra</span>
-        </h1>
-        <p class="lede">A computational framework for automated semen analysis and clinical report generation.</p>
-        <ol class="beats" aria-label="The story so far">
-          <li data-beat="0">
-            <button type="button">
-              <span class="beat-bar" aria-hidden="true"><i></i></span>
-              <b>Today, it's done by eye</b>
-              <span class="beat-text">Following the WHO manual, a technician grades hundreds of fast-moving cells under the microscope, by hand.</span>
-            </button>
-          </li>
-          <li data-beat="1">
-            <button type="button">
-              <span class="beat-bar" aria-hidden="true"><i></i></span>
-              <b>Slow, subjective, closed</b>
-              <span class="beat-text">It takes time, the result depends on who is looking, and the CASA machines that automate it are expensive and opaque.</span>
-            </button>
-          </li>
-          <li data-beat="2">
-            <button type="button">
-              <span class="beat-bar" aria-hidden="true"><i></i></span>
-              <b>Meet Trinetra</b>
-              <span class="beat-text">Load the sample and let software do the watching: every cell found, followed and measured, with every number explained.</span>
-            </button>
-          </li>
-        </ol>
-        <p class="fine">Research and education use only. Not clinically validated. Lab scenes are AI-generated for illustration.</p>
-      </div>
-      <a class="scroll-cue" href="#c2"><span></span>Scroll to see how it works</a>
+<main>
+  <!-- One full-screen moment: the film, then the closing screen. -->
+  <section class="stage" id="top" aria-label="Introduction">
+    <!-- Line drawings in the white space either side of the film: counting chamber, cells, microscope;
+         DNA, a field of view with detections and a track, and the parts of a sperm cell. -->
+    <div class="deco deco--l" aria-hidden="true">
+      <svg viewBox="0 0 300 760" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <symbol id="sperm" viewBox="0 0 80 20" overflow="visible">
+            <path fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" vector-effect="non-scaling-stroke" d="M56 10C47 4 39 16 29 10S11 4 2 10">
+              <animate attributeName="d" dur="1.1s" repeatCount="indefinite"
+                values="M56 10C47 4 39 16 29 10S11 4 2 10;M56 10C47 16 39 4 29 10S11 16 2 10;M56 10C47 4 39 16 29 10S11 4 2 10"/>
+            </path>
+            <path fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" vector-effect="non-scaling-stroke" d="M56 10H63"/>
+            <ellipse cx="69" cy="10" rx="6.5" ry="4.2" fill="#1f7a5a" fill-opacity=".14" stroke="#1f7a5a" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+          </symbol>
+        </defs>
+        <g transform="translate(70 30)">
+          <rect class="ln" width="160" height="160"/>
+          <path class="ln" d="M40 0V160M80 0V160M120 0V160M0 40H160M0 80H160M0 120H160"/>
+          <path class="ln faint" d="M43 0V160M83 0V160M123 0V160M0 43H160M0 83H160M0 123H160M10 0V40M20 0V40M30 0V40M0 10H40M0 20H40M0 30H40"/>
+          <use href="#sperm" width="48" height="12" x="88" y="52" transform="rotate(18 112 58)"/>
+          <use href="#sperm" width="48" height="12" x="18" y="98" transform="rotate(-24 42 104)"/>
+          <use href="#sperm" width="48" height="12" x="96" y="128" transform="rotate(160 120 134)"/>
+          <text x="0" y="186">COUNTING CHAMBER</text>
+          <text class="sub" x="0" y="202">Neubauer grid</text>
+        </g>
+        <g>
+          <circle class="ln" cx="66" cy="296" r="13"/><circle class="ln faint" cx="69" cy="293" r="4.5"/>
+          <circle class="ln" cx="238" cy="378" r="9"/><circle class="ln faint" cx="236" cy="376" r="3"/>
+          <circle class="ln" cx="92" cy="458" r="7"/>
+          <circle class="dot" cx="200" cy="300" r="1.6"/><circle class="dot" cx="48" cy="388" r="1.6"/>
+          <circle class="dot" cx="170" cy="446" r="1.6"/><circle class="dot" cx="250" cy="452" r="1.6"/>
+          <g transform="translate(160 300) rotate(-12)"><use class="swim" href="#sperm" width="80" height="20" x="-40" y="-10"/></g>
+          <g transform="translate(120 384) rotate(14)"><use class="swim swim--b" href="#sperm" width="80" height="20" x="-40" y="-10"/></g>
+          <g transform="translate(206 452) rotate(-150)"><use class="swim swim--c" href="#sperm" width="80" height="20" x="-40" y="-10"/></g>
+        </g>
+        <g transform="translate(50 506)">
+          <rect class="ln" x="20" y="222" width="160" height="14" rx="4"/>
+          <path class="ln" d="M128 222V206C150 194 164 170 164 142C164 118 150 96 126 80"/>
+          <path class="ln" d="M112 222V206C132 196 146 174 146 146C146 126 136 108 118 95"/>
+          <rect class="ln" x="52" y="164" width="98" height="8" rx="2"/>
+          <rect class="ln faint" x="72" y="159" width="58" height="5" rx="1"/>
+          <circle class="ln" cx="104" cy="196" r="7"/><path class="ln faint" d="M104 186V176"/>
+          <circle class="ln" cx="155" cy="150" r="13"/><circle class="ln faint" cx="155" cy="150" r="5"/>
+          <g transform="rotate(-28 104 92)">
+            <rect class="ln" x="90" y="28" width="28" height="92" rx="4"/>
+            <rect class="ln" x="95" y="6" width="18" height="24" rx="3"/>
+            <rect class="ln" x="97" y="120" width="14" height="20" rx="2"/>
+          </g>
+        </g>
+      </svg>
     </div>
-  </section>
-
-  <!-- 02 · The name → our answer. Film: the Trinetra screen boots, scans and boxes every cell (AI-generated live action). -->
-  <section class="chapter" id="c2" data-chapter="0" style="--len: 400vh">
-    <div class="sticky">
-      <div class="copy">
-
-        <div class="stage" data-in="0.03" data-out="0.43">
-          <p class="eyebrow">The name</p>
-          <h2>What if the microscope had a third eye?</h2>
-          <p class="lede">
-            <span lang="sa">त्रिनेत्र</span>, <i>Trinetra</i>, is Sanskrit for "the three-eyed one": the eye that sees
-            what ordinary eyes miss. Ours is software. It watches every cell in the video, not just the ones a person
-            has time to follow.
-          </p>
-        </div>
-
-        <div class="stage" data-in="0.45" data-out="0.97">
-          <p class="eyebrow">Our answer</p>
-          <h2>Software that watches every cell, and shows its working.</h2>
-          <p class="lede">
-            Trinetra is an open, end-to-end pipeline. Drop in a video and get a structured report, with no manual
-            counting, and every number traceable to the stage that produced it.
-          </p>
-          <dl class="pillars">
-            <div><dt>End-to-end</dt><dd>Raw video in, 14-section report out, in 11 separate stages.</dd></div>
-            <div><dt>Transparent</dt><dd>Every threshold is visible and adjustable. Nothing is a black box.</dd></div>
-            <div><dt>Measured</dt><dd>Accuracy is scored against expert labels, not assumed.</dd></div>
-          </dl>
-          <p class="fine">The counts on the screen in this scene are illustrative. Trinetra's real, measured results are in the chapters below.</p>
-        </div>
-
-      </div>
+    <div class="deco deco--r" aria-hidden="true">
+      <svg viewBox="0 0 300 760" preserveAspectRatio="xMidYMid meet">
+        <g transform="translate(0 26)">
+          <path class="ln" d="M150.0 0 L157.1 4 L163.8 8 L170.0 12 L175.3 16 L179.4 20 L182.3 24 L183.8 28 L183.8 32 L182.3 36 L179.4 40 L175.3 44 L170.0 48 L163.8 52 L157.1 56 L150.0 60 L142.9 64 L136.2 68 L130.0 72 L124.7 76 L120.6 80 L117.7 84 L116.2 88 L116.2 92 L117.7 96 L120.6 100 L124.7 104 L130.0 108 L136.2 112 L142.9 116 L150.0 120 L157.1 124 L163.8 128 L170.0 132 L175.3 136 L179.4 140 L182.3 144 L183.8 148 L183.8 152 L182.3 156 L179.4 160 L175.3 164 L170.0 168 L163.8 172 L157.1 176 L150.0 180 L142.9 184 L136.2 188 L130.0 192 L124.7 196 L120.6 200 L117.7 204 L116.2 208 L116.2 212 L117.7 216 L120.6 220 L124.7 224 L130.0 228 L136.2 232 L142.9 236 L150.0 240"/>
+          <path class="ln" d="M150.0 0 L142.9 4 L136.2 8 L130.0 12 L124.7 16 L120.6 20 L117.7 24 L116.2 28 L116.2 32 L117.7 36 L120.6 40 L124.7 44 L130.0 48 L136.2 52 L142.9 56 L150.0 60 L157.1 64 L163.8 68 L170.0 72 L175.3 76 L179.4 80 L182.3 84 L183.8 88 L183.8 92 L182.3 96 L179.4 100 L175.3 104 L170.0 108 L163.8 112 L157.1 116 L150.0 120 L142.9 124 L136.2 128 L130.0 132 L124.7 136 L120.6 140 L117.7 144 L116.2 148 L116.2 152 L117.7 156 L120.6 160 L124.7 164 L130.0 168 L136.2 172 L142.9 176 L150.0 180 L157.1 184 L163.8 188 L170.0 192 L175.3 196 L179.4 200 L182.3 204 L183.8 208 L183.8 212 L182.3 216 L179.4 220 L175.3 224 L170.0 228 L163.8 232 L157.1 236 L150.0 240"/>
+          <path class="ln faint" d="M125.5 18H174.5M119.0 30H181.0M125.5 42H174.5M125.5 78H174.5M119.0 90H181.0M125.5 102H174.5M125.5 138H174.5M119.0 150H181.0M125.5 162H174.5M125.5 198H174.5M119.0 210H181.0M125.5 222H174.5"/>
+        </g>
+        <g transform="translate(150 410)">
+          <circle class="ln" r="80"/>
+          <circle class="ln faint" r="88" stroke-dasharray="2 6"/>
+          <path class="ln faint" d="M-80 0H-64M64 0H80M0 -80V-64M0 64V80"/>
+          <path class="tr" d="M-58 34C-44 16-26 44-8 22S20 2 30 -8"/>
+          <g transform="translate(16 -22) rotate(-40)"><use href="#sperm" width="60" height="15" x="-30" y="-7.5"/><rect class="bx" x="13" y="-8" width="18" height="16" rx="1"/></g>
+          <g transform="translate(-34 -34) rotate(200)"><use href="#sperm" width="60" height="15" x="-30" y="-7.5"/><rect class="bx" x="13" y="-8" width="18" height="16" rx="1"/></g>
+          <g transform="translate(18 40) rotate(170)"><use href="#sperm" width="60" height="15" x="-30" y="-7.5"/><rect class="bx" x="13" y="-8" width="18" height="16" rx="1"/></g>
+          <circle class="ln faint" cx="-36" cy="22" r="8"/>
+          <text x="0" y="118" text-anchor="middle">FIELD OF VIEW</text>
+        </g>
+        <g transform="translate(36 640)">
+          <use href="#sperm" width="220" height="55" x="0" y="-27.5"/>
+          <path class="ln faint" d="M190 -16V-36M164 4V26M76 8V26"/>
+          <text x="190" y="-44" text-anchor="middle">HEAD</text>
+          <text x="164" y="42" text-anchor="middle">MIDPIECE</text>
+          <text x="76" y="42" text-anchor="middle">TAIL</text>
+        </g>
+      </svg>
     </div>
-  </section>
 
-  <!-- 03 · Roadmap → step 1, read the video. Film: out of white, glass layers peel out of the lens ring and stack into the mask. Effect: 3D perspective UI -->
-  <section class="chapter" id="c3" data-chapter="1" style="--len: 360vh">
-    <div class="sticky">
-      <div class="copy">
-
-        <div class="stage" data-in="0.03" data-out="0.43">
-          <p class="eyebrow">How it works</p>
-          <h2>Four steps from a video to a report.</h2>
-          <p class="lede">Keep scrolling to watch the microscope video come apart, get measured, and come back together.</p>
-          <ol class="roadmap">
-            <li><b>Read</b><span>Check, sample and clean the video.</span></li>
-            <li><b>Detect &amp; track</b><span>Box every head and follow it.</span></li>
-            <li><b>Measure</b><span>Speed, straightness and shape.</span></li>
-            <li><b>Report</b><span>14 sections as PDF, JSON and CSV.</span></li>
-          </ol>
-        </div>
-
-        <div class="stage" data-in="0.45" data-out="0.97">
-          <p class="eyebrow">Step 1 of 4 · Read the video</p>
-          <h2>Split every video into the layers the machine sees.</h2>
-          <p class="lede">The clip is checked, sampled and cleaned up, one layer at a time, until only bright sperm heads remain.</p>
-          <div class="deck" role="list">
-            <article class="layer-card" role="listitem" style="--i: 0">
-              <span class="num mono">L1</span>
-              <h3>Validate &amp; sample</h3>
-              <p>An OpenCV decode check, then resolution, FPS, codec and duration. Frames are streamed, never all loaded at once. The bundled run used <b class="mono">300 frames at 10 fps</b>.</p>
-            </article>
-            <article class="layer-card" role="listitem" style="--i: 1">
-              <span class="num mono">L2</span>
-              <h3>Enhance</h3>
-              <p>Grayscale → Gaussian blur → <b>white top-hat</b> with an 11&nbsp;px ellipse, which lifts small bright heads off the uneven background.</p>
-            </article>
-            <article class="layer-card" role="listitem" style="--i: 2">
-              <span class="num mono">L3</span>
-              <h3>Isolate heads</h3>
-              <p>Threshold at 75, morphological opening, then connected components. What's left is the mask: one blob per head.</p>
-            </article>
+    <!-- The film fills the screen, with the problem written over it. At the doctor's lowest moment it freezes,
+         a white panel wipes across and walks the pipeline on the real sample, and the film resumes as the doctor
+         runs it. -->
+    <div class="film" id="filmWrap">
+      <div class="film__frame">
+        <video class="film__video" id="film" src="../assets/intro.mp4?v=5" poster="../assets/intro_poster.jpg?v=5" muted playsinline preload="auto"></video>
+        <video class="film__video film__outro" id="outro" src="../assets/outro.mp4?v=1" muted playsinline preload="auto"></video>
+        <div class="pop" id="pop" aria-hidden="true">
+          <div class="pop__wipe"></div>
+          <div class="pop__lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="pop__card">
+            <p class="pop__kicker">Introducing Trinetra</p>
+            <!-- the pipeline on the bundled sample: real footage, the app's own detector and tracker output -->
+            <div class="demo">
+              <div class="demo__scope">
+                <video id="clip" src="../assets/sample_clip.mp4" muted playsinline loop preload="auto"></video>
+                <canvas id="overlay" width="640" height="480"></canvas>
+                <div class="report" id="report">
+                  <p class="report__title">Analysis report</p>
+                  <span></span><span></span><span class="short"></span><span></span><span class="short"></span>
+                  <p class="report__formats">PDF &nbsp; JSON &nbsp; CSV</p>
+                </div>
+              </div>
+              <div class="demo__text">
+                <p class="demo__step" id="stepNo">1 of 5</p>
+                <p class="demo__title" id="stepTitle">Input</p>
+                <p class="demo__body" id="stepBody">A microscopy video goes in.</p>
+                <div class="demo__figure" id="stepFigure"></div>
+              </div>
+            </div>
+            <ol class="steps" id="steps">
+              <li>Input</li><li>Detect &amp; count</li><li>Track</li><li>Motility &amp; morphology</li><li>Report</li>
+            </ol>
           </div>
         </div>
-
+      </div>
+      <div class="film__caption" aria-live="polite">
+        <p class="cap" id="capA"><span>The manual way is time-consuming and hectic.</span></p>
+        <p class="cap" id="capB"><span>And computer-aided (CASA) systems are expensive.</span></p>
+        <p class="cap cap--go" id="capC"><span>Trinetra: one click, from video to report.</span></p>
       </div>
     </div>
-  </section>
 
-  <!-- 04 · Ground truth → step 2, detect & track. Film: boxes and rising trails. Effect: anamorphic illusion -->
-  <section class="chapter" id="c4" data-chapter="2" style="--len: 380vh">
-    <div class="sticky">
-      <div class="copy">
-
-        <div class="stage" data-in="0.03" data-out="0.43">
-          <p class="eyebrow">How we know it works</p>
-          <h2>Checked against experts, not just trusted.</h2>
-          <p class="lede">
-            VISEM-Tracking is an open dataset in which experts drew a box around every sperm head in every frame.
-            We tuned the detector on the first half of video 11, then scored it only on the second half,
-            which it had never seen.
-          </p>
-          <dl class="stats">
-            <div><dt>Participants in VISEM</dt><dd class="mono" data-count="85">85</dd></div>
-            <div><dt>Videos with expert boxes</dt><dd class="mono" data-count="20">20</dd></div>
-            <div><dt>Annotated sperm per frame</dt><dd class="mono">~<span data-count="38">38</span></dd></div>
-          </dl>
+    <div class="story" id="story" aria-live="polite">
+      <!-- after the film -->
+      <div class="beat beat--end" data-beat="end">
+        <p class="beat__title">From microscope video to report.</p>
+        <div class="actions">
+          <a class="pill pill--solid" data-link="app" href="#">Open the app</a>
+          <a class="pill" href="#pipeline">See how it works</a>
         </div>
-
-        <div class="stage" data-in="0.45" data-out="0.97">
-          <p class="eyebrow">Step 2 of 4 · Detect &amp; track</p>
-          <h2>Find every head. Follow every path.</h2>
-          <p class="lede">
-            A classical top-hat detector boxes each head. A nearest-centroid tracker links the boxes from frame
-            to frame and tolerates short gaps, so every cell leaves a trail.
-          </p>
-          <dl class="stats">
-            <div><dt>Detections</dt><dd class="mono" data-count="13303">13,303</dd></div>
-            <div><dt>Per frame</dt><dd class="mono">~<span data-count="44">44</span></dd></div>
-            <div><dt>Tracks ≥ 5 frames</dt><dd class="mono" data-count="161">161</dd></div>
-          </dl>
-          <figure class="anamorph" aria-label="Held-out F1 score 0.712">
-            <div class="plate">
-              <div class="plate-grid" aria-hidden="true"></div>
-              <div class="riser" aria-hidden="true"><span class="riser-num">0.712</span></div>
-              <div class="trails" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-            </div>
-            <figcaption>
-              <span><b>Held-out F1</b> against expert boxes (IoU ≥ 0.3)</span>
-              <span class="mono">P 0.679 · R 0.749 · AP 0.637</span>
-              <small>VISEM-Tracking video 11, frames 700–1399. One video, so this does not establish general accuracy.</small>
-            </figcaption>
-          </figure>
-        </div>
-
+        <button class="textbtn" id="replay" type="button">Replay intro</button>
       </div>
     </div>
+
+    <div class="stage__controls">
+      <button class="textbtn" id="sound" type="button" aria-pressed="false">Sound on</button>
+      <button class="textbtn" id="skip" type="button">Skip intro</button>
+    </div>
+    <div class="stage__progress" aria-hidden="true"><span id="progress"></span></div>
   </section>
 
-  <!-- 05 · Grading rules → step 3, measure. Film: trails pour into columns. Effect: immersive 3D -->
-  <section class="chapter" id="c5" data-chapter="3" style="--len: 380vh">
-    <div class="sticky">
-      <div class="copy">
-
-        <div class="stage" data-in="0.03" data-out="0.43">
-          <p class="eyebrow">How motility is graded</p>
-          <h2>The same three grades the WHO manual uses.</h2>
-          <p class="lede">
-            Every track is placed in one of three classes by explicit speed and straightness rules. You can read
-            them and change them in the app.
-          </p>
-          <table class="rules">
-            <tbody>
-              <tr><th><i style="--c: var(--teal)"></i>Progressive</th><td>VSL ≥ <b class="mono">20</b> px/s and straightness ≥ <b class="mono">0.5</b></td></tr>
-              <tr><th><i style="--c: var(--amber)"></i>Non-progressive</th><td>Moving, but not fast or straight enough to count as progressive</td></tr>
-              <tr><th><i style="--c: var(--slate)"></i>Immotile</th><td>VSL ≤ <b class="mono">4</b> px/s and VCL ≤ <b class="mono">12</b> px/s</td></tr>
-            </tbody>
-          </table>
-          <p class="fine">VCL is the speed along the actual path. VSL is the straight-line speed from start to end.</p>
-        </div>
-
-        <div class="stage" data-in="0.45" data-out="0.97">
-          <p class="eyebrow">Step 3 of 4 · Measure</p>
-          <h2>Turn motion into numbers.</h2>
-          <p class="lede">
-            Each trail becomes path length, displacement, straightness, VCL and VSL. Each head becomes area,
-            aspect ratio, circularity and solidity.
-          </p>
-          <figure class="split" role="img"
-                  aria-label="Motility of 161 tracks: 20.5 percent progressive, 8.1 percent non-progressive, 71.4 percent immotile">
-            <div class="split-bar">
-              <i style="--v: 20.5; --c: var(--teal)"></i><i style="--v: 8.07; --c: var(--amber)"></i><i style="--v: 71.43; --c: var(--slate)"></i>
-            </div>
-            <figcaption class="split-legend">
-              <span><i style="--c: var(--teal)"></i><b class="mono">20.5%</b> Progressive</span>
-              <span><i style="--c: var(--amber)"></i><b class="mono">8.1%</b> Non-progressive</span>
-              <span><i style="--c: var(--slate)"></i><b class="mono">71.4%</b> Immotile</span>
-            </figcaption>
-          </figure>
-          <dl class="stats">
-            <div><dt>Mean VCL</dt><dd class="mono">14.6<small> px/s</small></dd></div>
-            <div><dt>Mean VSL</dt><dd class="mono">10.5<small> px/s</small></dd></div>
-            <div><dt>Straightness</dt><dd class="mono">0.56</dd></div>
-          </dl>
-          <p class="fine">Head shape: aspect ratio 1.65 · circularity 0.69 · solidity 0.92. From 161 tracks in the bundled 30 s sample. Speeds are in uncalibrated px/s, and the thresholds are heuristic, not WHO-validated.</p>
-        </div>
-
-      </div>
+  <!-- The only section below the fold: the pipeline, stage by stage. -->
+  <section class="pipeline" id="pipeline">
+    <div class="pipeline__head">
+      <h2>How it works</h2>
+      <p>Eleven stages run in order on every video. Pick one to see what it does.</p>
+    </div>
+    <div class="pipe">
+      <div class="pipe__list" role="tablist" aria-label="Pipeline stages" id="pipeList"></div>
+      <article class="pipe__panel" id="pipePanel" role="tabpanel" aria-live="polite"></article>
     </div>
   </section>
-
-  <!-- 06 · The report → step 4, assemble. Film: everything rebuilds into the tablet -->
-  <section class="chapter" id="c6" data-chapter="4" style="--len: 400vh">
-    <div class="sticky">
-      <div class="copy">
-
-        <div class="stage" data-in="0.03" data-out="0.43">
-          <p class="eyebrow">How results are reported</p>
-          <h2>A report a non-programmer can read.</h2>
-          <p class="lede">
-            Fourteen sections, from video quality to limitations. Every value says whether it was measured,
-            derived by a rule or not estimated, so no output gets mistaken for a diagnosis.
-          </p>
-          <ul class="chips">
-            <li>PDF</li><li>JSON</li><li>CSV</li>
-            <li>AI summary via Groq</li>
-            <li>Labelled template when no key is set</li>
-          </ul>
-          <p class="fine">Concentration and viability are not estimated, and the report says so.</p>
-        </div>
-
-        <div class="stage" data-in="0.45" data-out="1">
-          <p class="eyebrow">Step 4 of 4 · Report</p>
-          <h2>Everything snaps back into one report.</h2>
-          <p class="lede">
-            Eleven stages, one run, about six seconds on a laptop. Use it in the Streamlit app, or call the
-            same pipeline through the FastAPI backend.
-          </p>
-          <ol class="assembly">
-            <li style="--k: 0">Validate</li>
-            <li style="--k: 1">Sample</li>
-            <li style="--k: 2">Preprocess</li>
-            <li style="--k: 3">Detect</li>
-            <li style="--k: 4">Track</li>
-            <li style="--k: 5">Motility</li>
-            <li style="--k: 6">Morphology</li>
-            <li style="--k: 7">Evaluate</li>
-            <li style="--k: 8">Figures</li>
-            <li style="--k: 9">Interpret</li>
-            <li style="--k: 10">Report</li>
-          </ol>
-          <div class="cta">
-            <a class="btn btn-lg" data-link="app" href="http://localhost:8501" target="_blank" rel="noopener">Try the app <span aria-hidden="true">→</span></a>
-            <a class="btn btn-ghost" data-link="api" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">API docs</a>
-          </div>
-          <p class="fine" id="ctaHint"></p>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
 </main>
 
-<!-- 07 · About — plain page over the finished film -->
-<section class="about" id="about" aria-labelledby="about-title">
-  <div class="about-head">
-    <p class="eyebrow">About the project</p>
-    <h2 id="about-title">Built by students, measured honestly.</h2>
-    <p class="lede">
-      Trinetra started from one question: can an open, explainable pipeline do the tedious part of semen analysis,
-      and can we prove how well it does it? Here's what's inside, what it can't do yet, and what's next.
-    </p>
-  </div>
-  <div class="about-grid">
-    <article class="card">
-      <h3>Built with</h3>
-      <ul class="tags">
-        <li>Python</li><li>OpenCV</li><li>NumPy</li><li>pandas</li><li>FastAPI</li><li>Streamlit</li>
-        <li>SQLModel</li><li>ReportLab</li><li>Matplotlib</li><li>Groq LLM</li>
-      </ul>
-    </article>
-    <article class="card">
-      <h3>Tested</h3>
-      <p><b class="mono">74</b> automated tests cover the formulas, edge cases, the pipeline, the API and the web app.</p>
-      <p>A full 300-frame analysis runs in about <b class="mono">5.6 s</b> on a laptop.</p>
-    </article>
-    <article class="card">
-      <h3>Honest limits</h3>
-      <ul class="plain">
-        <li>The detector is classical image processing, not a trained model.</li>
-        <li>Accuracy was measured on one 30 s video from one participant.</li>
-        <li>Speeds are in px/s until the microscope is calibrated.</li>
-        <li>Not clinically validated. Not for diagnosis.</li>
-      </ul>
-    </article>
-    <article class="card">
-      <h3>What's next</h3>
-      <ul class="plain">
-        <li>Train a YOLO detector on all 20 VISEM-Tracking videos and plug it into the existing slot.</li>
-        <li>Kalman-filter and Hungarian-assignment tracking, scored against the annotated track IDs.</li>
-        <li>Calibration to µm/s, so results can be compared with WHO criteria.</li>
-        <li>More videos, participants and recording conditions.</li>
-      </ul>
-    </article>
-    <article class="card card-team">
-      <h3>Team</h3>
-      <p><b>Jaivardhan Singh</b> &amp; <b>Divyansh Bagasi</b></p>
-      <p>B.Tech CSE (Data Science) · Minor project, July–October 2026</p>
-      <div class="cta">
-        <a class="btn" data-link="app" href="http://localhost:8501" target="_blank" rel="noopener">Try the app <span aria-hidden="true">→</span></a>
-        <a class="btn btn-ghost" data-link="api" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">API docs</a>
-      </div>
-    </article>
-  </div>
-</section>
-
 <footer class="footer">
-  <p><b>A Computational Framework for Automated Semen Analysis and Clinical Report Generation.</b></p>
-  <p>Sample data: VISEM-Tracking (Thambawita et al., <i>Scientific Data</i>, 2023), CC BY 4.0. Research prototype, not a medical device.</p>
-  <p>The lab scenes and 3D film are AI-generated for illustration. The numbers on this page come from real pipeline runs.</p>
+  <div class="footer__main">
+    <p class="footer__title">Trinetra is open source.</p>
+    <p>Read the code, run it on your own videos, or help improve it. Issues and pull requests are welcome.</p>
+    <div class="actions">
+      <a class="pill pill--solid" data-link="github" href="#" target="_blank" rel="noopener">Source code on GitHub</a>
+      <a class="pill" data-link="issues" href="#" target="_blank" rel="noopener">Report an issue</a>
+      <a class="pill" data-link="email" href="#">Contact us</a>
+    </div>
+  </div>
+  <p class="footer__fine">Made by Jaivardhan Singh and Divyansh Bagasi. Trained on VISEM-Tracking (CC BY 4.0). A research prototype, not a medical device: it is not for diagnosis or treatment.</p>
 </footer>
 
-<noscript><p class="noscript">This page scrubs a 3D film as you scroll and needs JavaScript. The app itself runs at http://localhost:8501.</p></noscript>
-
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="main.js?v=9"></script>
+<script src="main.js?v=18" defer></script>
 </body>
 </html>

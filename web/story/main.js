@@ -1,535 +1,415 @@
-/* Trinetra — scroll story.
+/* Trinetra landing page.
  *
- * Scroll position picks a frame of the pre-rendered 3D film (frames/<variant>/f_0000.webp ...)
- * and paints it on a fixed canvas, to the right of the text column so the two never overlap.
- * Each of the five chapters owns one shot of the film; the chapter's progress (0..1) is exposed
- * to CSS as --p, and each text stage gets scroll-scrubbed --e (enter) / --x (exit) values.
+ * A one-second opening screen, then the film full screen with the pipeline (on the real sample) cut into
+ * it, then the closing screen.
+ * Below it, the eleven pipeline stages can be opened one by one (figures from scripts/build_landing_assets.py).
  */
 (() => {
   "use strict";
+  document.documentElement.classList.remove("no-js");
 
-  // Where the real app lives. Override with ?app=...&api=... when deployed elsewhere.
+  // ---------------------------------------------------------------- links
+  // Override the app address with ?app=... when it runs somewhere other than this laptop.
+  // Set EMAIL to an address to show "Contact us"; empty hides it.
   const params = new URLSearchParams(location.search);
-  const CONFIG = {
-    appUrl: params.get("app") || "http://localhost:8501",
-    apiUrl: params.get("api") || "http://127.0.0.1:8000",
+  const GITHUB = "https://github.com/j-for-jai/trinetra";
+  const EMAIL = "";
+  const LINKS = {
+    app: params.get("app") || "http://localhost:8501",
+    github: GITHUB,
+    issues: GITHUB + "/issues",
+    email: EMAIL ? "mailto:" + EMAIL : "",
   };
-
-  // Used when manifest.json can't be fetched (e.g. the page was opened straight from disk).
-  // Keep in sync with scripts/build_story_frames.py output.
-  const FALLBACK_MANIFEST = {
-    background: "#f7f8fa",
-    hero: { src: "media/hero.mp4", poster: "media/hero_poster.webp", duration: 11.756, beats: [0, 3.506, 7.287], window: 0.74 },
-    variants: {
-      desktop: { path: "frames/desktop/f_{i}.webp", count: 825, shots: [[0, 150], [151, 260], [261, 446], [447, 632], [633, 824]] },
-      mobile: { path: "frames/mobile/f_{i}.webp", count: 413, shots: [[0, 75], [75, 130], [130, 223], [223, 316], [316, 412]] },
-    },
-  };
-
-  // Every shot keeps its subject in the right ~74% of the frame; the left strip is empty studio.
-  const SRC_LEFT = 0.26;
-  const STAGE_FADE = 0.06; // fraction of a chapter spent fading a text stage in or out
+  document.querySelectorAll("[data-link]").forEach((a) => {
+    const url = LINKS[a.dataset.link];
+    if (url) a.href = url; else a.setAttribute("data-hidden", "");
+  });
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const finePointer = matchMedia("(pointer: fine)").matches;
-  const stackedLayout = matchMedia("(max-width: 820px)");
-  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  const body = document.body;
+  if (reduceMotion) document.querySelectorAll(".deco svg").forEach((svg) => svg.pauseAnimations()); // still tails
+  addEventListener("scroll", () => body.classList.toggle("scrolled", scrollY > innerHeight * 0.85), { passive: true });
 
-  const canvas = document.getElementById("stage");
-  const ctx = canvas.getContext("2d", { alpha: false });
-  const loaderEl = document.getElementById("loader");
-  const loaderPct = document.getElementById("loaderPct");
-  const progressBar = document.getElementById("progressBar");
-  const chapters = [...document.querySelectorAll(".chapter")];
-  const heroEl = document.querySelector(".hero");
-  const heroVideo = document.getElementById("heroVideo");
-  const beatItems = [...document.querySelectorAll(".beats li")];
-  const aboutEl = document.getElementById("about");
-  const navLinks = [...document.querySelectorAll("[data-nav]")];
-  const firstCopy = document.querySelector(".copy");
+  // ---------------------------------------------------------------- the intro
+  // The film fills the screen with the problem written over it. It ends on the doctor's most frustrated frame,
+  // where a white panel wipes across with the pipeline shown on the bundled sample, one card per step, using
+  // the app's own detector and tracker output (../assets/demo_tracks.json from scripts/build_landing_assets.py),
+  // so every box and trail on screen is real. The panel wipes off over the closing thumbs-up (outro.mp4, already
+  // playing underneath), and the intro starts again. Skip intro goes to the closing screen, which offers the app.
+  const film = document.getElementById("film");
+  const outro = document.getElementById("outro");
+  const progress = document.getElementById("progress");
+  const sound = document.getElementById("sound");
+  const filmWrap = document.getElementById("filmWrap");
+  const pop = document.getElementById("pop");
+  const capC = document.getElementById("capC");
+  const endBeat = document.querySelector('[data-beat="end"]');
+  const clip = document.getElementById("clip");
+  const canvas = document.getElementById("overlay");
+  const ctx = canvas.getContext("2d");
+  const stepsEl = [...document.querySelectorAll("#steps li")];
+  const demo = document.querySelector(".demo");
+  const stepNo = document.getElementById("stepNo"), stepTitle = document.getElementById("stepTitle");
+  const stepBody = document.getElementById("stepBody"), stepFigure = document.getElementById("stepFigure");
+  const report = document.getElementById("report");
 
-  const stages = [...document.querySelectorAll(".stage")].map((el) => {
-    [...el.children].forEach((child, n) => child.style.setProperty("--n", n));
-    return {
-      el,
-      chapter: chapters.indexOf(el.closest(".chapter")),
-      from: parseFloat(el.dataset.in || "0"),
-      to: parseFloat(el.dataset.out || "1"),
-      shown: null,
+  // Problem lines, in seconds into the film (capB lands on the CASA screen).
+  const CAPTIONS = [["capA", 0.8], ["capB", 8.0]];
+  const STEPS = [
+    { title: "Input", body: "A phase-contrast microscopy video goes in. It is checked, sampled at 10 frames a second and prepared for the network.",
+      figure: "300 frames<small>from 30 seconds of video</small>", mode: "plain" },
+    { title: "Detect & count", body: "A trained YOLO11s network finds every sperm head in every frame.",
+      figure: "live", mode: "boxes" },
+    { title: "Track", body: "Each head is followed from frame to frame, so it keeps one identity for its whole path.",
+      figure: "115 tracks<small>across the full sample</small>", mode: "tracks" },
+    { title: "Motility & morphology", body: "Speed and straightness sort every track into a motility class, and each head's shape is measured.",
+      figure: "splits", mode: "classes" },
+    { title: "Report", body: "Every number and figure lands in one 14-section report.",
+      figure: "PDF, JSON, CSV<small>ready to download</small>", mode: "report" },
+  ];
+  // The panel shows each step for STEP_MS after POP_START, holds, then wipes off; the intro starts again
+  // END_HOLD after the outro. (Two clips rather than one seeking film: the local static server has no range
+  // requests, so a jump inside a video is not reliable.)
+  const POP_START = 500, STEP_MS = 3400, POP_HOLD = 500, WIPE_MS = 340, END_HOLD = 900;
+  const POP_MS = POP_START + STEPS.length * STEP_MS + POP_HOLD;
+
+  let timers = [], filmRaf = 0, popped = false, data = null, mode = "plain", raf = 0;
+  const caps = CAPTIONS.map(([id, at]) => [document.getElementById(id), at]);
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+  function playFilm() {
+    clearTimers();
+    body.classList.add("intro-video");
+    body.classList.remove("intro-done");
+    endBeat.classList.remove("is-on");
+    resetPop();
+    caps.forEach(([el]) => el.classList.remove("is-on", "is-dim"));
+    rewind(film);
+    rewind(outro);
+    film.play().then(() => { filmRaf = requestAnimationFrame(filmTick); })
+      .catch(finish);  // autoplay refused: go straight to the closing screen
+  }
+
+  // Back to the start. load() rather than seeking: the local static server has no range requests.
+  function rewind(v) {
+    v.pause();
+    if (v.currentTime > 0 || v.ended) v.load();
+  }
+
+  function filmTick() {
+    const t = film.currentTime;
+    if (film.duration) progress.style.width = `${(t / film.duration) * 100}%`;
+    caps.forEach(([el, at], i) => {
+      el.classList.toggle("is-on", t >= at);
+      el.classList.toggle("is-dim", i < caps.length - 1 && t >= caps[i + 1][1]);
+    });
+    if (!film.paused && !film.ended) filmRaf = requestAnimationFrame(filmTick);
+  }
+
+  // On the frustrated doctor's last frame: strike the problem through, wipe the panel across, walk the pipeline
+  // on the sample, then wipe off over the thumbs-up.
+  function speedPop() {
+    popped = true;
+    caps.forEach(([el]) => { el.classList.add("is-on"); el.classList.remove("is-dim"); });
+    filmWrap.classList.add("is-cut");
+    pop.classList.add("is-on");
+    body.classList.add("on-light");  // dark nav and controls while the white panel is up
+    clip.currentTime = 0;
+    clip.play().catch(() => {});
+    loop();
+    STEPS.forEach((_, i) => later(POP_START + i * STEP_MS, () => setStep(i)));
+    // The thumbs-up starts just before the panel wipes off, so the reveal is already in motion.
+    later(POP_MS - WIPE_MS - 120, () => {
+      filmWrap.classList.add("is-outro");
+      outro.play().catch(() => {});
+    });
+    later(POP_MS - WIPE_MS, () => {
+      pop.classList.add("is-out");
+      body.classList.remove("on-light");
+      filmWrap.classList.add("is-resumed");
+      requestAnimationFrame(() => capC.classList.add("is-on"));
+    });
+    later(POP_MS, () => { pop.classList.remove("is-on", "is-out"); stopDemo(); });
+  }
+
+  function resetPop() {
+    popped = false;
+    pop.classList.remove("is-on", "is-out");
+    body.classList.remove("on-light");
+    filmWrap.classList.remove("is-cut", "is-resumed", "is-outro");
+    capC.classList.remove("is-on");
+    stopDemo();
+    setStep(0, true);
+  }
+
+  function stopDemo() {
+    clip.pause();
+    cancelAnimationFrame(raf);
+    ctx.clearRect(0, 0, 640, 480);
+    report.classList.remove("is-on");
+  }
+
+  function finish() {
+    clearTimers();
+    cancelAnimationFrame(filmRaf);
+    film.pause();
+    outro.pause();
+    resetPop();
+    progress.style.width = "0%";
+    body.classList.remove("intro-video");
+    body.classList.add("intro-done");
+    endBeat.classList.add("is-on");
+  }
+
+  function setStep(i, instant = false) {
+    const s = STEPS[i];
+    const apply = () => {
+      stepNo.textContent = `${i + 1} of ${STEPS.length}`;
+      stepTitle.textContent = s.title;
+      stepBody.textContent = s.body;
+      stepFigure.innerHTML = s.figure === "splits"
+        ? `<span class="splits">
+             <div><b>24.4%</b><span><i style="background:${C.prog}"></i>progressive</span></div>
+             <div><b>11.3%</b><span><i style="background:${C.np}"></i>non-progressive</span></div>
+             <div><b>64.4%</b><span><i style="background:${C.im}"></i>immotile</span></div>
+           </span>`
+        : s.figure === "live" ? `<span id="liveCount">0</span><small>heads in this frame</small>` : s.figure;
+      mode = s.mode;  // switch the picture together with the words
+      modeStart = performance.now();
+      report.classList.toggle("is-on", mode === "report");
     };
-  });
-  const reveals = [...document.querySelectorAll(".reveal")].map((el) => ({
-    el,
-    chapter: chapters.indexOf(el.closest(".chapter")),
-    from: parseFloat(el.dataset.in || "0"),
-    to: parseFloat(el.dataset.out || "1"),
-    on: false,
-  }));
-
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-
-  let film = null;       // { url(i), count, shots }
-  let bg = FALLBACK_MANIFEST.background;
-  let images = [];
-  let loaded = [];
-  let loadedCount = 0;
-  let target = 0;        // frame the scroll position asks for
-  let current = 0;       // smoothed frame actually shown
-  let drawnIndex = -1;
-  let needsDraw = true;
-  let bounds = [];
-  let viewW = 0, viewH = 0, dpr = 1, textRight = 0;
-  let activeNav = -1;
-  let lenis = null;
-  let hero = null;       // { beats: [start s, ...], duration } from the manifest
-  let heroFade = 0;      // 0 = opening video showing, 1 = scroll film showing
-  let activeBeat = -1;
-  let loaderDone = false;
-
-  function finishLoader() {
-    if (loaderDone) return;
-    loaderDone = true;
-    loaderEl.classList.add("done");
+    // Each step pops in as a card: the old one slides out, then the new one springs up, picture first.
+    const enter = () => { apply(); demo.classList.remove("is-leave", "is-enter"); void demo.offsetWidth; demo.classList.add("is-enter"); };
+    if (instant) { apply(); demo.classList.remove("is-leave", "is-enter"); }
+    else if (demo.classList.contains("is-enter")) { demo.classList.add("is-leave"); setTimeout(enter, 260); }
+    else enter();
+    stepsEl.forEach((li, j) => { li.classList.toggle("done", j < i); li.classList.toggle("now", j === i); });
   }
 
-  /* ---------------- Film loading ---------------- */
+  // ---------------------------------------------------------------- drawing real detections and tracks
+  // Boxes and paths come from demo_tracks.json at 10 frames a second. The clip plays faster than that, so every
+  // display frame is drawn with positions interpolated between samples, at the screen's pixel density.
+  const C = { prog: "#5fd3a5", np: "#f3b562", im: "#ff7b6b" };
+  const TRAIL = 30;      // sampled frames of path kept behind each head (3 s)
+  const SCAN_MS = 1200;  // the sweep that reveals detections when "Detect & count" starts
+  let tracks = [], loose = [], modeStart = 0;
+  const view = { s: 1, x: 0, y: 0 };
 
-  async function loadManifest() {
-    try {
-      const res = await fetch("frames/manifest.json", { cache: "no-cache" });
-      if (!res.ok) throw new Error(res.status);
-      return await res.json();
-    } catch {
-      return FALLBACK_MANIFEST;
-    }
+  function prepare(d) {
+    data = d;
+    const byId = {};
+    loose = d.frames.map(() => []);
+    d.frames.forEach((f, i) => f.boxes.forEach(([x, y, w, h, , tid]) => {
+      if (tid == null) { loose[i].push({ x: x + w / 2, y: y + h / 2, w, h }); return; }
+      (byId[tid] = byId[tid] || []).push({ i, x: x + w / 2, y: y + h / 2, w, h });
+    }));
+    tracks = Object.entries(byId).map(([id, raw]) => ({
+      cls: d.classes[id],
+      raw,
+      // the app's 3-point smoothing, endpoints fixed
+      smooth: raw.map((q, n) => (n === 0 || n === raw.length - 1) ? q
+        : { ...q, x: (raw[n - 1].x + q.x + raw[n + 1].x) / 3, y: (raw[n - 1].y + q.y + raw[n + 1].y) / 3 }),
+    }));
   }
 
-  function loadOrder(count) {
-    // First frame, then a coarse pass across the whole film so any scroll position has
-    // something close to show, then everything else in order.
-    const order = [0];
-    const seen = new Set(order);
-    for (let i = 8; i < count; i += 8) { order.push(i); seen.add(i); }
-    if (!seen.has(count - 1)) { order.push(count - 1); seen.add(count - 1); }
-    for (let i = 0; i < count; i++) if (!seen.has(i)) order.push(i);
-    return order;
+  // Position of a track at fractional sample f, or null where it has no detection (gaps up to 3 samples are bridged).
+  function at(pts, f) {
+    if (f < pts[0].i || f > pts[pts.length - 1].i + 0.999) return null;
+    let k = 0;
+    while (k + 1 < pts.length && pts[k + 1].i <= f) k++;
+    const p = pts[k], q = pts[k + 1];
+    if (!q || f - p.i < 1e-6) return f - p.i < 1 ? p : null;
+    if (q.i - p.i > 3) return f - p.i < 1 ? p : null;
+    const t = (f - p.i) / (q.i - p.i);
+    return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, w: p.w + (q.w - p.w) * t, h: p.h + (q.h - p.h) * t };
   }
 
-  function preload() {
-    const order = loadOrder(film.count);
-    const coarse = Math.ceil(film.count / 8) + 1;
-    let next = 0;
-    setTimeout(() => { if (loaded[0]) finishLoader(); }, 6000);
-    setTimeout(finishLoader, 12000);
+  function fit() {  // canvas pixels = its box × pixel density; sample coordinates mapped like the video's object-fit: cover
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
+    canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    view.s = Math.max(canvas.width / 640, canvas.height / 480);
+    view.x = (canvas.width - 640 * view.s) / 2;
+    view.y = (canvas.height - 480 * view.s) / 2;
+  }
+  new ResizeObserver(fit).observe(canvas);
 
-    const pump = () => {
-      if (next >= order.length) return;
-      const i = order[next++];
-      const img = new Image();
-      img.decoding = "async";
-      img.src = film.url(i);
-      const done = () => {
-        images[i] = img;
-        loaded[i] = true;
-        loadedCount++;
-        if (!loaderDone) {
-          loaderPct.textContent = Math.min(100, Math.round((loadedCount / coarse) * 100)) + "%";
-          if (loaded[0] && loadedCount >= coarse) finishLoader();
-        }
-        if (Math.abs(i - Math.round(current)) < 12) needsDraw = true;
-        pump();
+  function loop() {
+    cancelAnimationFrame(raf);
+    const draw = () => {
+      if (data) render(Math.min(data.frames.length - 1, clip.currentTime * data.sampling_fps));
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+  }
+
+  // Corner brackets around a head; `lit` (0-1) adds a green flash as the sweep finds it.
+  function bracket(p, lit = 0) {
+    const w = p.w + 4, h = p.h + 4, x = p.x - w / 2, y = p.y - h / 2, c = Math.min(w, h) * 0.32 + 1.5;
+    if (lit > 0) { ctx.fillStyle = `rgba(95,211,165,${0.35 * lit})`; ctx.fillRect(x, y, w, h); }
+    ctx.strokeStyle = lit > 0 ? `rgba(${Math.round(255 - 160 * lit)},${Math.round(255 - 44 * lit)},${Math.round(255 - 90 * lit)},.95)` : "rgba(255,255,255,.92)";
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(x, y + c); ctx.lineTo(x, y); ctx.lineTo(x + c, y);
+    ctx.moveTo(x + w - c, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + c);
+    ctx.moveTo(x + w, y + h - c); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - c, y + h);
+    ctx.moveTo(x + c, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - c);
+    ctx.stroke();
+  }
+
+  // A fading path behind the head: a soft glow, then the line itself, transparent at the tail.
+  function trail(t, f, head, color) {
+    const pts = t.smooth.filter((p) => p.i > f - TRAIL && p.i <= f);
+    if (!pts.length) return;
+    pts.push(head);
+    const tail = pts[0];
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.beginPath();
+    pts.forEach((p, n) => (n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    const g = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+    g.addColorStop(0, color + "00");
+    g.addColorStop(1, color + "40");
+    ctx.strokeStyle = g; ctx.lineWidth = 5; ctx.stroke();
+    const g2 = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+    g2.addColorStop(0, color + "00");
+    g2.addColorStop(0.35, color + "99");
+    g2.addColorStop(1, color);
+    ctx.strokeStyle = g2; ctx.lineWidth = 1.8; ctx.stroke();
+  }
+
+  function dot(p, color, pulse) {
+    ctx.fillStyle = color + "33";
+    ctx.beginPath(); ctx.arc(p.x, p.y, 5 + 2 * pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 0.9; ctx.stroke();
+  }
+
+  function ring(p, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(p.w, p.h) / 2 + 2, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  function render(f) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(view.s, 0, 0, view.s, view.x, view.y);
+    if (mode === "plain") return;
+    if (mode === "report") { ctx.fillStyle = "rgba(11,12,11,.55)"; ctx.fillRect(0, 0, 640, 480); return; }
+    const idx = Math.floor(f), now = performance.now();
+    if (mode === "boxes") {
+      // a sweep down the frame finds the heads; the count climbs with it
+      const k = Math.min(1, (now - modeStart) / SCAN_MS), scanY = k * 480;
+      let n = 0;
+      const show = (p) => {
+        if (p.y > scanY) return;
+        n++;
+        bracket(p, k < 1 ? Math.max(0, 1 - (scanY - p.y) / 60) : 0);
       };
-      img.decode().then(done, () => { if (img.complete && img.naturalWidth) done(); else pump(); });
-    };
-    for (let k = 0; k < 6; k++) pump();
-  }
-
-  function nearestLoaded(i) {
-    if (loaded[i]) return i;
-    for (let d = 1; d < film.count; d++) {
-      if (loaded[i - d]) return i - d;
-      if (loaded[i + d]) return i + d;
-    }
-    return -1;
-  }
-
-  /* ---------------- Drawing ---------------- */
-
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    viewW = window.innerWidth;
-    viewH = window.innerHeight;
-    canvas.width = Math.round(viewW * dpr);
-    canvas.height = Math.round(viewH * dpr);
-    bounds = chapters.map((el) => ({ top: el.offsetTop, height: el.offsetHeight }));
-    textRight = firstCopy ? firstCopy.getBoundingClientRect().right : viewW * 0.4;
-    layoutHeroVideo();
-    needsDraw = true;
-    onScroll();
-  }
-
-  // The opening video sits exactly where the live-action window sits inside the scroll film's frames
-  // (a WINDOW-scaled, vertically centred box spanning the cropped frame), so the dissolve lines up.
-  function layoutHeroVideo() {
-    const p = placement(1600, 900);
-    const scale = hero?.window ?? 0.74;
-    const root = document.documentElement.style;
-    root.setProperty("--hero-x", `${p.x}px`);
-    root.setProperty("--hero-y", `${p.y + (p.h * (1 - scale)) / 2}px`);
-    root.setProperty("--hero-w", `${p.w}px`);
-    root.setProperty("--hero-h", `${p.h * scale}px`);
-  }
-
-  function placement(iw, ih) {
-    const sx = iw * SRC_LEFT, sw = iw - sx;
-    if (stackedLayout.matches || viewW / viewH < 0.9) {
-      // Stacked layout: the film sits at the top, full width, and the cards scroll beneath it.
-      const w = viewW, h = (w * ih) / sw;
-      return { sx, sw, x: 0, y: 56, w, h, edges: "bottom" };
-    }
-    // Split layout: the film fills the area right of the text column, anchored right, centred below the bar.
-    const left = Math.min(textRight + 48, viewW * 0.52);
-    const right = viewW;
-    let s = (right - left) / sw;
-    if (ih * s > viewH * 1.02) s = (viewH * 1.02) / ih;
-    const w = sw * s, h = ih * s;
-    const top = 60;
-    const y = h < viewH - top ? top + (viewH - top - h) / 2 : (viewH - h) / 2;
-    return { sx, sw, x: right - w, y, w, h, edges: "left" };
-  }
-
-  function draw(index) {
-    const img = images[index];
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, viewW, viewH);
-    if (!img) return;
-    const p = placement(img.naturalWidth, img.naturalHeight);
-    ctx.drawImage(img, p.sx, 0, p.sw, img.naturalHeight, p.x, p.y, p.w, p.h);
-    // Feather the cut edge into the page so the film has no hard border.
-    if (p.edges === "left") feather(p.x, 0, p.x + 120, 0, p.x - 1, 0, 121, viewH);
-    else feather(0, p.y + p.h - 90, 0, p.y + p.h, 0, p.y + p.h - 90, viewW, 91, true);
-    drawnIndex = index;
-  }
-
-  function feather(x0, y0, x1, y1, rx, ry, rw, rh, reverse = false) {
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, hexToRgba(bg, reverse ? 0 : 1));
-    g.addColorStop(1, hexToRgba(bg, reverse ? 1 : 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(rx, ry, rw, rh);
-  }
-
-  function hexToRgba(hex, a) {
-    const n = parseInt(hex.slice(1), 16);
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
-  }
-
-  /* ---------------- Scroll → chapter progress → frame + text ---------------- */
-
-  function onScroll() {
-    if (!bounds.length) return;
-    const y = lenis ? lenis.scroll : window.scrollY;
-    let chapter = 0;
-    for (let i = 0; i < bounds.length; i++) if (y >= bounds[i].top - 1) chapter = i;
-
-    // --p for CSS: progress through each chapter's pinned span.
-    bounds.forEach((b, i) => {
-      const span = Math.max(1, b.height - viewH);
-      const p = clamp((y - b.top) / span, 0, 1);
-      if (chapters[i]._p !== p) {
-        chapters[i].style.setProperty("--p", p.toFixed(4));
-        chapters[i]._p = p;
+      for (const t of tracks) { const p = at(t.raw, f); if (p) show(p); }
+      loose[idx].forEach(show);
+      if (k < 1) {
+        const g = ctx.createLinearGradient(0, scanY - 40, 0, scanY);
+        g.addColorStop(0, "rgba(95,211,165,0)");
+        g.addColorStop(1, "rgba(95,211,165,.35)");
+        ctx.fillStyle = g; ctx.fillRect(0, scanY - 40, 640, 40);
+        ctx.fillStyle = "rgba(95,211,165,.95)"; ctx.fillRect(0, scanY - 1, 640, 1.5);
       }
-    });
-
-    // Film progress runs across the whole chapter so shots hand over without a pause;
-    // the last chapter finishes exactly at the end of its pinned span.
-    if (film) {
-      const b = bounds[chapter];
-      const last = chapter === bounds.length - 1;
-      const t = clamp((y - b.top) / Math.max(1, last ? b.height - viewH : b.height), 0, 1);
-      const [a, z] = film.shots[chapter];
-      target = reduceMotion ? Math.max(a, z - 2) : a + t * (z - a);
-      if (y < bounds[0].top) target = 0;
-    }
-
-    updateStages();
-    updateHero(y);
-
-    for (const r of reveals) {
-      const p = chapters[r.chapter]?._p ?? 0;
-      const on = p >= r.from && p <= r.to;
-      if (on !== r.on) { r.on = on; r.el.classList.toggle("on", on); }
-    }
-
-    // Nav: 0 is the opening, 1..n the film chapters, then About.
-    let navIndex = chapter + 1;
-    if (y < bounds[0].top - viewH * 0.5) navIndex = 0;
-    if (aboutEl && y >= aboutEl.offsetTop - viewH * 0.5) navIndex = chapters.length + 1;
-    if (navIndex !== activeNav) {
-      activeNav = navIndex;
-      navLinks.forEach((a, i) => { if (i === navIndex) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current"); });
-    }
-
-    const max = document.documentElement.scrollHeight - viewH;
-    progressBar.style.width = (max > 0 ? (y / max) * 100 : 0).toFixed(2) + "%";
-  }
-
-  // Opening: while the hero is on screen the video plays on its own; scrolling through the hero
-  // fades its captions out and dissolves the video into the scroll film's first frame.
-  function updateHero(y) {
-    if (!heroEl) return;
-    const span = Math.max(viewH * 0.6, heroEl.offsetHeight - viewH);
-    const p = clamp((y - heroEl.offsetTop) / span, 0, 1);
-    heroEl.style.setProperty("--p", p.toFixed(4));
-    heroEl.style.setProperty("--hx", smooth((p - 0.12) / 0.5).toFixed(3));
-    heroFade = smooth((p - 0.3) / 0.55);
-    heroVideo.style.opacity = (1 - heroFade).toFixed(3);
-    canvas.style.opacity = heroFade.toFixed(3);
-    syncHeroPlayback();
-  }
-
-  function syncHeroPlayback() {
-    if (!hero || reduceMotion) return;
-    const visible = heroFade < 0.999 && !document.hidden;
-    if (visible && heroVideo.paused) heroVideo.play().catch(() => {});
-    else if (!visible && !heroVideo.paused) heroVideo.pause();
-  }
-
-  // Captions follow the video: the active one opens and its bar fills; earlier ones stay full.
-  function updateBeats() {
-    if (!hero || !beatItems.length) return;
-    const t = heroVideo.currentTime || 0;
-    let i = 0;
-    while (i + 1 < hero.beats.length && t >= hero.beats[i + 1]) i++;
-    const end = hero.beats[i + 1] ?? (heroVideo.duration || hero.duration);
-    const fill = clamp((t - hero.beats[i]) / Math.max(0.1, end - hero.beats[i]), 0, 1);
-    beatItems.forEach((li, j) => {
-      li.style.setProperty("--bp", j < i ? 1 : j === i ? fill.toFixed(3) : 0);
-      if (j === i && i !== activeBeat) li.classList.add("active");
-      else if (j !== i) li.classList.remove("active");
-    });
-    activeBeat = i;
-  }
-
-  function updateStages() {
-    if (stackedLayout.matches) {
-      // Stacked layout: every stage is a normal card in the flow.
-      for (const s of stages) {
-        if (s.shown !== "stacked") { s.shown = "stacked"; s.el.style.visibility = ""; countUp(s.el); }
-      }
+      const el = document.getElementById("liveCount");
+      if (el && el.textContent !== String(n)) el.textContent = n;
       return;
     }
-    for (const s of stages) {
-      const p = chapters[s.chapter]._p ?? 0;
-      const enter = s.from <= 0 ? 1 : smooth((p - s.from) / STAGE_FADE);
-      const exit = s.to >= 1 ? 0 : smooth((p - (s.to - STAGE_FADE)) / STAGE_FADE);
-      s.el.style.setProperty("--e", enter.toFixed(3));
-      s.el.style.setProperty("--x", exit.toFixed(3));
-      const visible = enter * (1 - exit) > 0.002;
-      if (visible !== s.shown) {
-        s.shown = visible;
-        s.el.style.visibility = visible ? "visible" : "hidden";
-        if (visible) countUp(s.el);
+    // tracks: every moving head draws its path; classes: paths coloured by motility class, immotile heads ringed
+    const pulse = (Math.sin(now / 260) + 1) / 2;
+    for (const t of tracks) {
+      const head = at(t.smooth, f);
+      if (!head) continue;
+      const moving = t.cls === "progressive" || t.cls === "non_progressive";
+      if (!moving) {
+        if (mode === "classes" && t.cls === "immotile") ring(head, C.im);
+        else { const b = at(t.raw, f); if (b) { ctx.globalAlpha = 0.35; bracket(b); ctx.globalAlpha = 1; } }
+        continue;
       }
+      const color = mode === "tracks" || t.cls === "progressive" ? C.prog : C.np;
+      trail(t, f, head, color);
+      dot(head, color, pulse);
     }
   }
 
-  /* ---------------- Pointer depth (parallax / tilt) ---------------- */
+  // ---------------------------------------------------------------- controls
+  film.addEventListener("ended", () => { cancelAnimationFrame(filmRaf); if (!popped) speedPop(); });
+  outro.addEventListener("ended", () => later(END_HOLD, playFilm));  // the intro loops until Skip intro
+  document.getElementById("skip").addEventListener("click", finish);
+  document.getElementById("replay").addEventListener("click", () => { scrollTo({ top: 0 }); playFilm(); });
+  sound.addEventListener("click", () => {
+    film.muted = outro.muted = !film.muted;
+    sound.textContent = film.muted ? "Sound on" : "Sound off";
+    sound.setAttribute("aria-pressed", String(!film.muted));
+  });
 
-  let pointerX = 0, pointerY = 0, mx = 0, my = 0;
-  if (finePointer && !reduceMotion) {
-    window.addEventListener("pointermove", (e) => {
-      pointerX = (e.clientX / viewW) * 2 - 1;
-      pointerY = (e.clientY / viewH) * 2 - 1;
-    }, { passive: true });
-    document.addEventListener("pointerleave", () => { pointerX = 0; pointerY = 0; });
-  }
+  fetch("../assets/demo_tracks.json").then((r) => r.json()).then(prepare).catch(() => {});
+  // Opening screen for a second, then the film (or straight to the closing screen without motion).
+  const BOOT_MS = 1000;
+  setTimeout(() => {
+    document.getElementById("boot").classList.add("is-gone");
+    if (reduceMotion) finish(); else playFilm();
+  }, BOOT_MS);
 
-  /* ---------------- Frame loop ---------------- */
-
-  let lastT = performance.now();
-  function tick(now) {
-    const dt = Math.min(64, now - lastT);
-    lastT = now;
-    if (lenis) lenis.raf(now);
-    if (heroFade < 1) updateBeats();
-
-    if (film) {
-      if (reduceMotion) current = target;
-      else {
-        current += (target - current) * (1 - Math.pow(0.78, dt / 16.67));
-        if (Math.abs(target - current) < 0.02) current = target;
-      }
-      const idx = nearestLoaded(clamp(Math.round(current), 0, film.count - 1));
-      if (idx >= 0 && (idx !== drawnIndex || needsDraw)) {
-        draw(idx);
-        needsDraw = false;
-      } else if (needsDraw && idx < 0) {
-        draw(-1);
-      }
-    }
-
-    if (finePointer && !reduceMotion) {
-      const k = 1 - Math.pow(0.9, dt / 16.67);
-      const nx = mx + (pointerX - mx) * k;
-      const ny = my + (pointerY - my) * k;
-      if (Math.abs(nx - mx) > 0.0005 || Math.abs(ny - my) > 0.0005) {
-        mx = nx; my = ny;
-        document.documentElement.style.setProperty("--mx", mx.toFixed(4));
-        document.documentElement.style.setProperty("--my", my.toFixed(4));
-      }
-    }
-    requestAnimationFrame(tick);
-  }
-
-  /* ---------------- Small touches ---------------- */
-
-  function countUp(scope) {
-    for (const el of scope.querySelectorAll("[data-count]")) {
-      const end = Number(el.dataset.count);
-      const fmt = (v) => Math.round(v).toLocaleString("en-US");
-      if (reduceMotion || el._counted) { el.textContent = fmt(end); continue; }
-      el._counted = true;
-      const start = performance.now();
-      const dur = 1300;
-      const step = (t) => {
-        const k = clamp((t - start) / dur, 0, 1);
-        el.textContent = fmt(end * (1 - Math.pow(1 - k, 3)));
-        if (k < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    }
-  }
-
-  function scatterAssembly() {
-    // Deterministic pseudo-random start positions for the stage chips that fly together in chapter 5.
-    document.querySelectorAll(".assembly li").forEach((li, k) => {
-      const r = (n) => { const s = Math.sin((k + 1) * 12.9898 + n * 78.233) * 43758.5453; return s - Math.floor(s); };
-      li.style.setProperty("--sx", `${Math.round((r(1) - 0.5) * 520)}px`);
-      li.style.setProperty("--sy", `${Math.round((r(2) - 0.5) * 320)}px`);
-      li.style.setProperty("--sz", `${Math.round(-200 - r(3) * 500)}px`);
-      li.style.setProperty("--sr", `${Math.round((r(4) - 0.5) * 70)}deg`);
-    });
-  }
-
-  function scrollToY(y) {
-    if (lenis) lenis.scrollTo(y, { duration: 1.6 });
-    else window.scrollTo({ top: y, behavior: reduceMotion ? "auto" : "smooth" });
-  }
-
-  function wireLinks() {
-    document.querySelectorAll('[data-link="app"]').forEach((a) => (a.href = CONFIG.appUrl));
-    document.querySelectorAll('[data-link="api"]').forEach((a) => (a.href = CONFIG.apiUrl + "/docs"));
-
-    // In-page links land where the chapter's first story beat is fully visible.
-    document.querySelectorAll('a[href^="#"]').forEach((a) => {
-      a.addEventListener("click", (e) => {
-        const id = a.getAttribute("href").slice(1);
-        const el = document.getElementById(id);
-        if (!el) return;
-        e.preventDefault();
-        const i = chapters.indexOf(el);
-        let y = el === heroEl ? 0 : el.offsetTop;
-        if (i >= 0 && !stackedLayout.matches) y += (bounds[i].height - viewH) * 0.16;
-        scrollToY(y);
-        history.replaceState(null, "", "#" + id);
-      });
-    });
-
-    // Clicking a caption jumps the opening video to that moment.
-    beatItems.forEach((li, j) => {
-      li.querySelector("button").addEventListener("click", () => {
-        if (!hero) return;
-        heroVideo.currentTime = hero.beats[j] + 0.05;
-        if (!reduceMotion) heroVideo.play().catch(() => {});
-        updateBeats();
-      });
-    });
-  }
-
-  function setupHero(manifest) {
-    hero = manifest.hero || null;
-    if (!hero || !heroEl) { finishLoader(); return; }
-    const v = manifest.version ? `?v=${manifest.version}` : "";
-    heroVideo.poster = hero.poster + v;
-    heroVideo.src = hero.src + v;
-    heroVideo.preload = "auto";
-    heroVideo.muted = true; // required for autoplay
-    heroVideo.addEventListener("canplay", finishLoader, { once: true });
-    heroVideo.addEventListener("error", finishLoader, { once: true });
-    setTimeout(finishLoader, 4000);
-    if (reduceMotion) document.querySelector(".beats")?.classList.add("static");
-    document.addEventListener("visibilitychange", syncHeroPlayback);
-    layoutHeroVideo();
-    syncHeroPlayback();
-    updateBeats();
-  }
-
-  async function ping(url) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 2500);
-    try {
-      // no-cors: an opaque response still proves the server answered; a network error means it's down.
-      await fetch(url, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
-      return true;
-    } catch {
-      return false;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async function checkServices() {
-    const [app, api] = await Promise.all([
-      ping(CONFIG.appUrl + "/_stcore/health"),
-      ping(CONFIG.apiUrl + "/health"),
-    ]);
-    document.querySelector('[data-service="app"]').dataset.state = app ? "up" : "down";
-    document.querySelector('[data-service="api"]').dataset.state = api ? "up" : "down";
-    const hint = document.getElementById("ctaHint");
-    if (app && api) hint.textContent = "The app and API are both running.";
-    else if (app) hint.textContent = "The app is running. The API is offline; start it to use the API docs.";
-    else hint.textContent = "The app isn't running yet. From the project folder run: powershell -ExecutionPolicy Bypass -File .\\run_all.ps1";
-  }
-
-  /* ---------------- Boot ---------------- */
-
-  async function boot() {
-    if (!reduceMotion && typeof window.Lenis === "function") {
-      lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 });
-      lenis.on("scroll", onScroll);
-    } else {
-      window.addEventListener("scroll", onScroll, { passive: true });
-    }
-    scatterAssembly();
-    wireLinks();
-    window.addEventListener("resize", resize);
-    stackedLayout.addEventListener("change", resize);
-    resize();
-    requestAnimationFrame(tick);
-
-    const manifest = await loadManifest();
-    bg = manifest.background || bg;
-    setupHero(manifest);
-    const name = stackedLayout.matches || saveData ? "mobile" : "desktop";
-    const v = manifest.variants[name] || manifest.variants.desktop;
-    film = {
-      count: v.count,
-      shots: v.shots,
-      url: (i) => v.path.replace("{i}", String(i).padStart(4, "0")) + (manifest.version ? `?v=${manifest.version}` : ""),
-    };
-    images = new Array(film.count);
-    loaded = new Array(film.count).fill(false);
-    onScroll();
-    current = target;
-    preload();
-
-    checkServices();
-    setInterval(() => { if (!document.hidden) checkServices(); }, 10000);
-  }
-
-  boot();
+  // ---------------------------------------------------------------- pipeline
+  const STAGES = [
+    { n: "Video check", text: "Opens the file and decodes one frame to prove it is a readable video, then reads its size, frame rate, length and codec.",
+      in: "An AVI, MP4 or MOV file", out: "Video details, or a clear reason the file was rejected" },
+    { n: "Frame sampling", text: "Takes up to 300 consecutive frames at 10 per second. Skipped frames are never decoded, and kept frames are stored in grey to save memory.",
+      in: "The checked video", out: "Frames 0.1 s apart, each with its timestamp" },
+    { n: "Preparation", text: "Gets each frame ready for the network: grey to three channels, fitted to its 480 × 640 input, pixel values scaled to 0–1. If the trained model is missing, a classical detector takes over.",
+      in: "Grey frames", out: "Network-ready frames" },
+    { n: "Detection & count", text: "The YOLO11s network, fine-tuned on expert-annotated VISEM-Tracking video, draws a box around every sperm head. Weak boxes (confidence below 0.425) and duplicates are removed.",
+      in: "One frame at a time", out: "Boxes, confidences and a count per frame", img: "pipe_01.png", alt: "Detector boxes in yellow over expert boxes in blue" },
+    { n: "Tracking", text: "Links each head to the nearest detection in the next frame, within 25 pixels, so it keeps one ID. A head can go missing for two frames without losing its track.",
+      in: "Boxes from every frame", out: "Tracks with persistent IDs", img: "pipe_02.png", alt: "Sperm trajectories coloured by motility class" },
+    { n: "Motility", text: "Measures each track's curved-path speed (VCL), straight-line speed (VSL) and straightness, then sorts it into progressive, non-progressive or immotile with stated thresholds.",
+      in: "Tracks", out: "Motility class per track and percentages for the sample", img: "kinematics.png", alt: "VCL against VSL for every track" },
+    { n: "Morphology", text: "Measures the head outline of each track's clearest detection: area, aspect ratio, circularity, convexity, solidity. These describe shape; they are not a clinical morphology grade.",
+      in: "Each track's best detection", out: "Seven shape categories", img: "pipe_05.png", alt: "Distribution of head-shape categories" },
+    { n: "Statistics", text: "Turns per-track values into numbers for the whole sample, and scores the run against expert annotations when they exist. Concentration and viability are reported as not estimated.",
+      in: "Every track and class", out: "Sample summary and accuracy scores" },
+    { n: "Figures", text: "Draws the figures a person needs to check the result: detection and trajectory overlays, motility and shape charts, counts over time.",
+      in: "All results", out: "Up to eight figures" },
+    { n: "Written summary", text: "Optionally asks a language model (Groq) to describe the numbers in plain English. It sees only summary numbers. Without a working key, a clearly labelled template is used instead.",
+      in: "Summary numbers", out: "A short interpretation" },
+    { n: "Report", text: "Puts everything into a 14-section report where every value says where it came from: measured, rule-based, or not estimated.",
+      in: "All results and figures", out: "PDF, JSON and CSV files", img: "report_page.jpg", alt: "First page of a generated report" },
+  ];
+  const list = document.getElementById("pipeList");
+  const panel = document.getElementById("pipePanel");
+  list.innerHTML = STAGES.map((s, i) =>
+    `<button class="stage-btn" role="tab" id="st-${i}" aria-controls="pipePanel" aria-selected="false" tabindex="-1" data-i="${i}"><span>${i + 1}</span><span>${s.n}</span></button>`).join("");
+  let cur = 0;
+  const select = (i, focus) => {
+    cur = (i + STAGES.length) % STAGES.length;
+    [...list.children].forEach((b, j) => { b.setAttribute("aria-selected", String(j === cur)); b.tabIndex = j === cur ? 0 : -1; });
+    const btn = list.children[cur];
+    if (focus) btn.focus();
+    if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: btn.offsetLeft - 20, behavior: "smooth" });
+    const s = STAGES[cur];
+    panel.setAttribute("aria-labelledby", btn.id);
+    panel.innerHTML = `<div class="panel__inner">
+      <p class="panel__no">Stage ${cur + 1} of ${STAGES.length}</p>
+      <h3 class="panel__title">${s.n}</h3>
+      <p class="panel__text">${s.text}</p>
+      <dl class="panel__io"><div><dt>Takes</dt><dd>${s.in}</dd></div><div><dt>Gives</dt><dd>${s.out}</dd></div></dl>
+      ${s.img ? `<figure class="panel__img"><img src="../assets/${s.img}" alt="${s.alt}" loading="lazy"></figure>` : ""}
+      <div class="panel__nav">
+        <button type="button" data-step="-1" ${cur === 0 ? "disabled" : ""}>Previous: ${cur > 0 ? STAGES[cur - 1].n : ""}</button>
+        <button type="button" data-step="1" ${cur === STAGES.length - 1 ? "disabled" : ""}>Next: ${cur < STAGES.length - 1 ? STAGES[cur + 1].n : ""}</button>
+      </div></div>`;
+  };
+  list.addEventListener("click", (e) => { const b = e.target.closest(".stage-btn"); if (b) select(+b.dataset.i); });
+  list.addEventListener("keydown", (e) => {
+    const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (k) { e.preventDefault(); select(cur + k, true); }
+  });
+  panel.addEventListener("click", (e) => { const b = e.target.closest("[data-step]"); if (b) select(cur + +b.dataset.step); });
+  select(0);
 })();

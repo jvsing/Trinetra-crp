@@ -75,9 +75,8 @@ html, body, .stApp, [data-testid="stAppViewContainer"] { background: var(--tn-bg
 .tn-icon-error { --tn-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E"); }
 .tn-icon-inbox { --tn-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12h-6l-2 3h-4l-2-3H2'/%3E%3Cpath d='M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z'/%3E%3C/svg%3E"); }
 .tn-icon-film { --tn-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18'/%3E%3C/svg%3E"); }
-.tn-brand-mark { display: inline-block; border-radius: 50%;
-  background: radial-gradient(circle, var(--tn-accent) 0 22%, #ffffff 24% 54%, transparent 56%);
-  box-shadow: inset 0 0 0 2px var(--tn-border-strong); }
+/* the microscope mark, served from ./static (enableStaticServing) */
+.tn-brand-mark { display: inline-block; border-radius: 6px; background: #0e1a14 url("app/static/trinetra_icon.png") center / cover no-repeat; }
 
 /* ------------------------------------------------------------------ app header */
 .st-key-tn_header {
@@ -86,7 +85,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] { background: var(--tn-bg
 }
 .tn-brand { display: inline-flex; align-items: center; gap: var(--tn-space-2); font-weight: 600;
   font-size: 1.0625rem; letter-spacing: -0.01em; color: var(--tn-ink); white-space: nowrap; }
-.tn-brand-mark { width: 22px; height: 22px; flex: none; }
+.tn-brand-mark { width: 26px; height: 26px; flex: none; }
 .tn-brand small { font-weight: 500; font-size: var(--tn-text-xs); color: var(--tn-faint);
   padding-left: var(--tn-space-2); margin-left: var(--tn-space-1); border-left: 1px solid var(--tn-border); }
 .st-key-tn_nav { gap: var(--tn-space-1) !important; }
@@ -125,10 +124,43 @@ html, body, .stApp, [data-testid="stAppViewContainer"] { background: var(--tn-bg
 .tn-disclaimer .tn-icon { width: 14px; height: 14px; }
 
 .tn-section-head { margin: var(--tn-space-6) 0 var(--tn-space-3); }
+.tn-stepper { margin-bottom: var(--tn-space-5) !important; }
 .tn-section-head h2 { font-size: var(--tn-text-lg); font-weight: 600; letter-spacing: -0.01em; margin: 0; padding: 0; color: var(--tn-ink); }
 .tn-section-head p { margin: var(--tn-space-1) 0 0; font-size: var(--tn-text-sm); color: var(--tn-muted); line-height: 1.5; }
 .tn-section-head .tn-step-no { font-family: var(--tn-mono); font-size: var(--tn-text-xs); font-weight: 500;
   color: var(--tn-accent); margin-right: var(--tn-space-2); }
+
+/* ------------------------------------------------------------------ panels (components.panel) */
+/* Every group of content is one bordered card with a header strip; panels sit on a 16 px grid. */
+.stApp [class*="st-key-tn_panel_"] { border: 1px solid var(--tn-border) !important; border-radius: var(--tn-radius-lg) !important;
+  background: var(--tn-surface); box-shadow: var(--tn-shadow); padding: var(--tn-space-4) var(--tn-space-5) var(--tn-space-5) !important;
+  gap: var(--tn-space-3) !important; }
+.tn-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--tn-space-3);
+  padding-bottom: var(--tn-space-3); margin-bottom: var(--tn-space-1); border-bottom: 1px solid var(--tn-border); }
+.tn-panel-head h3 { display: flex; align-items: center; gap: var(--tn-space-2); margin: 0; padding: 0;
+  font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; color: var(--tn-ink); }
+.tn-panel-head p { margin: 3px 0 0; font-size: var(--tn-text-sm); line-height: 1.45; color: var(--tn-muted); }
+.tn-panel-no { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: var(--tn-radius-sm);
+  background: var(--tn-accent-soft); color: var(--tn-accent); font: 600 var(--tn-text-xs)/1 var(--tn-mono); }
+.tn-panel-aside { flex: none; display: flex; align-items: center; gap: var(--tn-space-2); }
+/* A sub-area inside a panel: tinted, never a second border colour scheme. */
+.stApp .st-key-tn_input_detail { background: var(--tn-bg); border: 1px solid var(--tn-border); border-radius: var(--tn-radius-md);
+  padding: var(--tn-space-4) !important; }
+/* The run panel stays in view beside the long left column on wide screens. */
+@media (min-width: 900px) {
+  [data-testid="stColumn"]:has(.st-key-tn_panel_run) { position: sticky; top: var(--tn-space-4); align-self: flex-start; }
+}
+.tn-section-label { margin: var(--tn-space-5) 0 var(--tn-space-2); font-size: var(--tn-text-xs); font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--tn-faint); }
+/* Report table header (Reports page) */
+.tn-table-head { display: grid; grid-template-columns: 2.3fr 1.6fr 1.6fr 3fr; gap: var(--tn-space-3);
+  padding: 0 var(--tn-space-5) var(--tn-space-2); font-size: var(--tn-text-xs); font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--tn-faint); }
+.tn-cell-label { display: none; font-size: var(--tn-text-xs); color: var(--tn-faint); }
+@media (max-width: 760px) { .tn-table-head { display: none; } .tn-cell-label { display: block; } }
+.tn-cell { font-size: var(--tn-text-sm); color: var(--tn-muted); line-height: 1.45; }
+.tn-cell strong { display: block; font-size: var(--tn-text-md); font-weight: 600; color: var(--tn-ink); overflow-wrap: anywhere; }
+.tn-cell code { font-size: var(--tn-text-xs); background: var(--tn-subtle); padding: 1px 6px; border-radius: var(--tn-radius-sm); }
 
 /* Streamlit indents lists inside st.html; component lists set their own layout. */
 .stHtml ol.tn-stepper, .stHtml ul.tn-chips { padding-left: 0; }
@@ -184,7 +216,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] { background: var(--tn-bg
 .st-key-tn_empty_action { margin-top: -84px; position: relative; }
 
 /* ------------------------------------------------------------------ definition list (metadata) */
-.tn-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--tn-space-3) var(--tn-space-4);
+.tn-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--tn-space-3) var(--tn-space-4);
   margin: 0; }
 .tn-meta-grid div { min-width: 0; }
 .tn-meta-grid dt { font-size: var(--tn-text-xs); color: var(--tn-faint); margin: 0; }

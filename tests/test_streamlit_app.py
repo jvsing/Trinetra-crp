@@ -20,8 +20,11 @@ REPORTS = "src/trinetra/ui/pages/reports.py"
 
 
 @pytest.fixture()
-def no_llm_key(monkeypatch):
+def no_llm_key(monkeypatch, tmp_path):
     monkeypatch.setenv("GROQ_API_KEY", "")
+    from trinetra.ui import state
+
+    monkeypatch.setattr(state, "HISTORY_DIR", tmp_path / "history")  # start empty; never touch the real saved history
     from trinetra.config import get_settings
 
     get_settings.cache_clear()
@@ -75,7 +78,9 @@ def test_unknown_analysis_id_shows_recoverable_error(no_llm_key):
 def test_workspace_runs_sample_and_every_page_renders_real_results(no_llm_key):
     at = run_sample(fresh_app())
     assert not at.error, [e.value for e in at.error]
-    history = at.session_state["history"]
+    from trinetra.ui import state
+
+    history = state.load_history()  # saved to disk (the fixture's empty folder), so it survives reloads
     assert len(history) == 1
     entry = history[0]
     assert entry.result["status"] in ("completed", "warning")

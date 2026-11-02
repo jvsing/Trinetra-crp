@@ -18,16 +18,44 @@ from trinetra.ui import state as S
 from trinetra.ui.present import fmt_bytes, fmt_seconds, fmt_timestamp, short_id
 
 LOADER_HTML = ui.ASSETS_DIR / "loader.html"
-LOADER_VIDEO_URL = "app/static/trinetra_loader.mp4"  # static/ is served because enableStaticServing is on
-SOURCE_LABELS = {S.SOURCE_SAMPLE: "Bundled sample", S.SOURCE_UPLOAD: "Upload a video"}
+# The loader's picture: the bundled sample with the app's own detections and tracks (scripts/build_landing_assets.py).
+LOADER_CLIP_URL = "app/static/sample_clip.mp4"  # static/ is served because enableStaticServing is on
+LOADER_TRACKS_URL = "app/static/demo_tracks.json"
+SOURCE_LABELS = {S.SOURCE_SAMPLE: "Bundled test videos", S.SOURCE_UPLOAD: "Upload a video"}
 ENGINE_LABELS = {S.ENGINE_YOLO: "Trained model (YOLO11s)", S.ENGINE_CLASSICAL: "Classical baseline (heuristic)"}
 
 settings = get_settings()
 
 
 @st.cache_resource
-def load_ground_truth() -> GroundTruth:
-    return GroundTruth.load(S.SAMPLE_GT, max_frame=S.GT_VERIFIED_FRAMES)
+def load_ground_truth(sample: str) -> GroundTruth:
+    s = S.SAMPLES[sample]
+    return GroundTruth.load(s.gt, max_frame=s.gt_max_frame)
+
+
+def render_sample(running: bool) -> dict | None:
+    """Pick one of the bundled test videos, see it, and read plainly how much its accuracy can be trusted."""
+    st.session_state.setdefault("sample_choice", S.DEFAULT_SAMPLE)
+    st.segmented_control("Test video", list(S.SAMPLES), key="sample_choice", disabled=running, required=True,
+                         format_func=lambda k: f"Video {k}" + (" · held out" if not S.SAMPLES[k].seen_in_training else ""))
+    sample = S.SAMPLES[st.session_state["sample_choice"] or S.DEFAULT_SAMPLE]
+    try:
+        info = probe(str(sample.video), sample.video.name, sample.video.stat().st_mtime)
+    except (VideoValidationError, OSError) as exc:
+        ui.callout("error", f"{sample.title} can't be read", str(getattr(exc, "message", exc)))
+        return None
+    preview, facts = st.columns([1, 1], gap="medium")
+    with preview:
+        st.video(str(sample.video), muted=True)
+    with facts:
+        st.html(f'<div class="tn-file">{ui.icon("film")}<div><strong>{html.escape(sample.video.name)}</strong>'
+                f"<span>{html.escape(sample.title)} · {html.escape(sample.annotation)}</span></div></div>")
+        ui.meta_list(video_facts(info))
+    if sample.seen_in_training:
+        ui.callout("warning", "Seen in training", sample.note)
+    else:
+        ui.callout("success", "Held out from training", sample.note)
+    return info
 
 
 @st.cache_resource
@@ -180,60 +208,54 @@ def render_advanced(running: bool, yolo_ok: bool, yolo_reason: str | None) -> No
 for key, setting in S.SETTINGS.items():
     st.session_state.setdefault(key, setting.default)
 st.session_state.setdefault("input_source", S.SOURCE_SAMPLE)
+if finished_id := S.take_results_request():  # the run's pop-up has closed: show what it produced
+    st.switch_page(ui.PAGES["results"][0], query_params={"analysis": finished_id})
 running = S.take_run_request()
 yolo_ok, yolo_reason = yolo_status()
 
 ui.page_header("Video analysis", "Choose a microscopy video, review the settings, then run the 11-step analysis pipeline.")
 stepper_slot = st.empty()
 
-# 1. Input
-ui.section("Input", "Use the annotated sample, or upload your own phase-contrast recording.", step=1)
-with st.container(key="tn_source"):
-    source = st.radio(
-        "Video source", [S.SOURCE_SAMPLE, S.SOURCE_UPLOAD], format_func=SOURCE_LABELS.get, key="input_source",
-        captions=[f"{S.SAMPLE_TITLE} · 30 s clip with expert annotations, so detection accuracy is measured.",
-                  f"AVI, MP4 or MOV up to {S.MAX_UPLOAD_MB} MB. Drag and drop or browse."],
-        horizontal=True, label_visibility="collapsed", disabled=running, persist_state="session", width="stretch")
-
+# Two columns: what goes in (input, configuration) on the left; running it, and its latest result, on the right.
+main, side = st.columns([2, 1], gap="medium")
 info: dict | None = None
-with st.container(border=True, key="tn_input_detail"):
-    if source == S.SOURCE_SAMPLE:
-        try:
-            info = probe(str(S.SAMPLE_VIDEO), S.SAMPLE_VIDEO.name, S.SAMPLE_VIDEO.stat().st_mtime)
-        except (VideoValidationError, OSError) as exc:
-            ui.callout("error", "The bundled sample can't be read", str(getattr(exc, "message", exc)))
-        else:
-            st.html(f'<div class="tn-file">{ui.icon("film")}<div><strong>{html.escape(S.SAMPLE_VIDEO.name)}</strong>'
-                    f"<span>First 30 s of VISEM video 11_09.01.23_JMA · expert boxes for frames 0–"
-                    f"{S.GT_VERIFIED_FRAMES - 1:,}</span></div></div>")
-            ui.meta_list(video_facts(info))
-    else:
-        render_upload(running)
-        upload = st.session_state.get("upload")
-        info = upload.get("info") if upload and not upload.get("error") else None
+with main:
+    with ui.panel("input", "Input", "Use the annotated sample, or upload your own phase-contrast recording.", step=1):
+        with st.container(key="tn_source"):
+            source = st.radio(
+                "Video source", [S.SOURCE_SAMPLE, S.SOURCE_UPLOAD], format_func=SOURCE_LABELS.get, key="input_source",
+                captions=["VISEM-Tracking test videos 11, 60 and 82 with expert annotations, so detection accuracy "
+                          "is measured.",
+                          f"AVI, MP4 or MOV up to {S.MAX_UPLOAD_MB} MB. Drag and drop or browse."],
+                horizontal=True, label_visibility="collapsed", disabled=running, persist_state="session", width="stretch")
+        with st.container(key="tn_input_detail"):
+            if source == S.SOURCE_SAMPLE:
+                info = render_sample(running)
+            else:
+                render_upload(running)
+                upload = st.session_state.get("upload")
+                info = upload.get("info") if upload and not upload.get("error") else None
 
-selection = S.resolve_input(source, st.session_state.get("upload"))
+    selection = S.resolve_input(source, st.session_state.get("upload"),
+                                st.session_state.get("sample_choice") or S.DEFAULT_SAMPLE)
 
-# 2. Configuration
-ui.section("Configuration", "The defaults reproduce the measured results. Adjust them under Advanced settings.", step=2)
-values = S.settings_values(st.session_state)
-changed = S.changed_settings(values)
-ui.chips(settings_summary(values, yolo_ok), "Current analysis settings")
-with st.container(horizontal=True, vertical_alignment="center", gap="small"):
-    st.caption(f"{len(changed)} setting{'s' if len(changed) != 1 else ''} changed from the defaults." if changed
-               else "All settings are at their defaults.")
-    if changed:
-        st.button("Reset to defaults", key="reset_settings", type="tertiary", on_click=S.reset_settings,
-                  disabled=running, icon=":material/restart_alt:")
-render_advanced(running, yolo_ok, yolo_reason)
+    with ui.panel("config", "Configuration", "The defaults reproduce the measured results. Adjust them under Advanced settings.",
+                  step=2):
+        values = S.settings_values(st.session_state)
+        changed = S.changed_settings(values)
+        ui.chips(settings_summary(values, yolo_ok), "Current analysis settings")
+        with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+            st.caption(f"{len(changed)} setting{'s' if len(changed) != 1 else ''} changed from the defaults." if changed
+                       else "All settings are at their defaults.")
+            if changed:
+                st.button("Reset to defaults", key="reset_settings", type="tertiary", on_click=S.reset_settings,
+                          disabled=running, icon=":material/restart_alt:")
+        render_advanced(running, yolo_ok, yolo_reason)
 
-# 3. Analyse
-ui.section("Analyse", "Runs validation, sampling, preprocessing, detection, tracking, motility, morphology, "
-           "evaluation, figures, report and interpretation on this server.", step=3)
 problems = []
 if selection is None:
     problems.append("Upload a supported video, or choose the bundled sample." if source == S.SOURCE_UPLOAD
-                    else "The bundled sample is unavailable.")
+                    else "The bundled test video is unavailable.")
 elif info and (err := S.validate_start(float(values["cfg_start_s"]), info.get("duration_s"))):
     problems.append(err + " Lower it under Advanced settings.")
 
@@ -256,47 +278,68 @@ def render_stepper(is_running: bool) -> None:
 
 start = running and not problems
 render_stepper(start)
-st.button("Analyse video", type="primary", key="analyse", icon=":material/play_arrow:",
-          on_click=S.request_run, disabled=bool(problems) or running)
-for problem in problems:
-    ui.callout("neutral", "Not ready to analyse", problem)
 
-if start:
-    cfg = S.build_config(values, yolo_ok)
-    run_id = uuid.uuid4().hex
-    st.html(LOADER_HTML.read_text(encoding="utf-8").replace("{{RUN_ID}}", run_id).replace("{{VIDEO_URL}}", LOADER_VIDEO_URL),
-            unsafe_allow_javascript=True)
-    feed = st.empty()
 
-    def on_progress(stages) -> None:
-        payload = [{"key": s.name, "status": s.status, "msg": s.message, "dur": s.duration_s} for s in stages]
-        feed.html(f'<div id="tn-feed" hidden data-run="{run_id}" data-state="{html.escape(json.dumps(payload))}"></div>')
+def run_facts() -> list[tuple[str, str]]:
+    engine = values["cfg_engine"] if yolo_ok else S.ENGINE_CLASSICAL
+    return [("Video", selection.name if selection else "None selected"),
+            ("Frames", f"up to {values['cfg_max_frames']} at {values['cfg_sampling_fps']}/s"),
+            ("Detector", "YOLO11s" if engine == S.ENGINE_YOLO else "Classical"),
+            ("Accuracy", "measured" if selection and selection.has_ground_truth else "not measured")]
 
-    interpreter = ReportInterpreter(settings.groq_api_key, settings.groq_model, settings.groq_endpoint)
-    try:
-        output = run_analysis(selection.path, selection.name, cfg,
-                              load_ground_truth() if selection.has_ground_truth else None, interpreter, on_progress)
-    except Exception as exc:  # noqa: BLE001 — stage failures are handled inside run_analysis; this is anything else
-        ui.callout("error", "The analysis could not run", f"{type(exc).__name__}: {exc}. Your input and settings are kept; "
-                   "try again, and if it persists check the server log.")
-    else:
-        S.record(S.HistoryEntry(output, selection.name, str(selection.path), selection.source, selection.key))
-        latest = S.history()[0]
-        render_stepper(False)
-    # Widgets drawn during this run are disabled until the script runs again. The loader presses this button once
-    # its film has caught up (it is hidden while the film plays); without JavaScript the user presses it.
-    with st.container(key="tn_after_film"):
-        st.button("Continue", key="after_film", icon=":material/check:")
 
-if latest:
-    r = latest.result
-    heading = "Latest analysis" if selection and latest.input_key == selection.key else "Previous analysis"
-    with st.container(key="tn_after_run", border=True):
-        st.html(f'<div class="tn-report-title"><strong>{heading}: '
-                f'{html.escape(latest.video_name)}</strong>{ui.badge(r["status"])}</div>'
-                f'<div class="tn-report-meta">Analysis <code>{short_id(latest.analysis_id)}</code> · '
-                f'{fmt_timestamp(r.get("created_at"))}</div>')
-        with st.container(horizontal=True, gap="small"):
-            ui.page_action(ui.PAGES["results"][0], "View results", key="view_results",
-                           query={"analysis": latest.analysis_id}, icon_name=":material/arrow_forward:")
-            ui.page_action(ui.PAGES["reports"][0], "All reports", key="reports", primary=False)
+with side:
+    with ui.panel("run", "Run analysis", "Validation to report and summary, all 11 steps on this server.", step=3):
+        ui.meta_list(run_facts())
+        st.button("Analyse video", type="primary", key="analyse", icon=":material/play_arrow:",
+                  on_click=S.request_run, disabled=bool(problems) or running, width="stretch")
+        for problem in problems:
+            ui.callout("neutral", "Not ready to analyse", problem)
+        if run_error := st.session_state.pop("run_error", None):  # set below; shown once the pop-up has closed
+            ui.callout("error", "The analysis could not run", run_error)
+
+        if start:
+            cfg = S.build_config(values, yolo_ok)
+            run_id = uuid.uuid4().hex
+            loader = (LOADER_HTML.read_text(encoding="utf-8").replace("{{RUN_ID}}", run_id)
+                      .replace("{{FILE_NAME}}", html.escape(selection.name))
+                      .replace("{{CLIP_URL}}", LOADER_CLIP_URL).replace("{{TRACKS_URL}}", LOADER_TRACKS_URL))
+            st.html(loader, unsafe_allow_javascript=True)
+            feed = st.empty()
+
+            def on_progress(stages) -> None:
+                payload = [{"key": s.name, "status": s.status, "msg": s.message, "dur": s.duration_s} for s in stages]
+                feed.html(f'<div id="tn-feed" hidden data-run="{run_id}" data-state="{html.escape(json.dumps(payload))}"></div>')
+
+            interpreter = ReportInterpreter(settings.groq_api_key, settings.groq_model, settings.groq_endpoint)
+            finished_id = None
+            try:
+                output = run_analysis(selection.path, selection.name, cfg,
+                                      load_ground_truth(selection.sample) if selection.has_ground_truth else None, interpreter, on_progress)
+            except Exception as exc:  # noqa: BLE001 — stage failures are handled inside run_analysis; this is anything else
+                st.session_state["run_error"] = (f"{type(exc).__name__}: {exc}. Your input and settings are kept; "
+                                                 "try again, and if it persists check the server log.")
+                feed.html(f'<div id="tn-feed" hidden data-run="{run_id}" data-error="1"></div>')  # lets the pop-up close
+            else:
+                S.record(S.HistoryEntry(output, selection.name, str(selection.path), selection.source, selection.key))
+                latest = S.history()[0]
+                render_stepper(False)
+                if latest.result["status"] != "failed":
+                    finished_id = latest.analysis_id
+            # Widgets drawn during this run are disabled until the script runs again. The loader presses this button
+            # once its last card has been read (it is hidden while the pop-up is open); without JavaScript the user
+            # presses it. A finished run then opens its results; a failed one stays here with the error.
+            with st.container(key="tn_after_film"):
+                st.button("Continue", key="after_film", icon=":material/check:",
+                          on_click=S.request_results if finished_id else None, args=(finished_id,) if finished_id else None)
+
+    if latest:
+        r = latest.result
+        heading = "Latest analysis" if selection and latest.input_key == selection.key else "Previous analysis"
+        with st.container(key="tn_after_run"):
+            with ui.panel("latest", heading, latest.video_name, aside=ui.badge(r["status"])):
+                ui.meta_list([("Analysis", short_id(latest.analysis_id)), ("Created", fmt_timestamp(r.get("created_at")))])
+                with st.container(horizontal=True, gap="small"):
+                    ui.page_action(ui.PAGES["results"][0], "View results", key="view_results",
+                                   query={"analysis": latest.analysis_id}, icon_name=":material/arrow_forward:")
+                    ui.page_action(ui.PAGES["reports"][0], "All reports", key="reports", primary=False)
