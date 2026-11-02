@@ -182,6 +182,8 @@ def render_advanced(running: bool, yolo_ok: bool, yolo_reason: str | None) -> No
 for key, setting in S.SETTINGS.items():
     st.session_state.setdefault(key, setting.default)
 st.session_state.setdefault("input_source", S.SOURCE_SAMPLE)
+if finished_id := S.take_results_request():  # the run's pop-up has closed: show what it produced
+    st.switch_page(ui.PAGES["results"][0], query_params={"analysis": finished_id})
 running = S.take_run_request()
 yolo_ok, yolo_reason = yolo_status()
 

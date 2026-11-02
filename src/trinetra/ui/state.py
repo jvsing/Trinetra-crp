@@ -217,3 +217,13 @@ def request_run() -> None:
 def take_run_request() -> bool:
     """True exactly once per click; an interrupted run cannot leave the flag set."""
     return bool(st.session_state.pop("run_requested", False))
+
+
+def request_results(analysis_id: str) -> None:
+    """Callback of the loader's hand-back button: open this analysis's results on the next script run."""
+    st.session_state["open_results"] = analysis_id
+
+
+def take_results_request() -> str | None:
+    """The analysis to open, exactly once after a finished run (see ``request_results``)."""
+    return st.session_state.pop("open_results", None)
