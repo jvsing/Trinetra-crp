@@ -119,6 +119,31 @@ def test_history_is_newest_first_capped_and_deduplicated():
     assert S.find_entry(history, None) is None
 
 
+def test_saved_history_survives_and_lists_newest_first(tmp_path):
+    import os
+    import time
+
+    for i in range(3):
+        path = S.save_entry(_entry(i), tmp_path)
+        os.utime(path, (time.time() + i, time.time() + i))  # distinct, increasing modification times
+    (tmp_path / "broken.pkl").write_bytes(b"not a pickle")  # skipped, never fatal
+    loaded = S.load_history(tmp_path)
+    assert [h.analysis_id for h in loaded] == ["id-2", "id-1", "id-0"]
+    assert loaded[0].video_name == "v2.mp4"
+    assert S.load_history(tmp_path, limit=2)[-1].analysis_id == "id-1"
+    assert S.load_history(tmp_path / "missing") == []
+
+
+def test_each_bundled_test_video_is_selectable_and_says_whether_it_was_seen_in_training():
+    for key, sample in S.SAMPLES.items():
+        chosen = S.resolve_input(S.SOURCE_SAMPLE, None, key)
+        assert chosen.sample == key and chosen.path == sample.video and chosen.has_ground_truth
+        assert sample.video.exists() and sample.gt.exists()
+    assert not S.SAMPLES["11"].seen_in_training  # held out from the shipped model
+    assert S.SAMPLES["60"].seen_in_training and S.SAMPLES["82"].seen_in_training
+    assert S.resolve_input(S.SOURCE_SAMPLE, None, "no-such-video").sample == S.DEFAULT_SAMPLE
+
+
 # ------------------------------------------------------------------ display values
 
 
