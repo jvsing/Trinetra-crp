@@ -1,7 +1,7 @@
 [server]
 maxUploadSize = 200
 headless = true
-enableStaticServing = true  # serves ./static (the run-time loader film) at app/static/
+enableStaticServing = true  # serves ./static (icon, and the sample clip + tracks for the analysis pop-up) at app/static/
 
 [browser]
 gatherUsageStats = false
