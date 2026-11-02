@@ -16,10 +16,14 @@ if (-not (Test-Path $py)) {
     exit 1
 }
 
-if (-not (Test-Path (Join-Path $root "web\story\frames\manifest.json"))) {
-    Write-Host "Story frames missing - extracting them from the shot clips (about 2 minutes)..." -ForegroundColor Cyan
-    & $py (Join-Path $root "scripts\build_story_frames.py")
+if (-not (Test-Path (Join-Path $root "web\assets\demo_tracks.json"))) {
+    Write-Host "Landing-page assets missing - building them from the bundled sample (about 1 minute)..." -ForegroundColor Cyan
+    & $py (Join-Path $root "scripts\build_landing_assets.py")
 }
+
+# NumPy's OpenBLAS can fail to allocate its per-thread buffers on some laptops ("Memory allocation still
+# failed"), which kills the API at import; one thread is plenty here. The windows below inherit this.
+$env:OPENBLAS_NUM_THREADS = "1"
 
 function Start-Service-Window($title, $command) {
     Start-Process powershell -WorkingDirectory $root -ArgumentList @(
