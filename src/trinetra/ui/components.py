@@ -7,6 +7,8 @@ All dynamic text is HTML-escaped here; callers pass plain strings.
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from html import escape
 from pathlib import Path
 
@@ -78,6 +80,19 @@ def section(title: str, description: str | None = None, step: int | None = None)
     no = f'<span class="tn-step-no">{step:02d}</span>' if step else ""
     desc = f"<p>{escape(description)}</p>" if description else ""
     st.html(f'<div class="tn-section-head"><h2>{no}{escape(title)}</h2>{desc}</div>')
+
+
+@contextmanager
+def panel(key: str, title: str, description: str | None = None, step: int | None = None,
+          aside: str | None = None) -> Iterator[None]:
+    """A bordered card with a header strip (optional step number, title, one-line description; ``aside`` is a
+    trusted HTML fragment on the right, e.g. a badge). Everything a page shows sits in one of these."""
+    no = f'<span class="tn-panel-no">{step:02d}</span>' if step else ""
+    desc = f"<p>{escape(description)}</p>" if description else ""
+    side = f'<div class="tn-panel-aside">{aside}</div>' if aside else ""
+    with st.container(border=True, key=f"tn_panel_{key}"):
+        st.html(f'<div class="tn-panel-head"><div><h3>{no}{escape(title)}</h3>{desc}</div>{side}</div>')
+        yield
 
 
 # ------------------------------------------------------------------ status and progress
