@@ -68,3 +68,6 @@ web/story/media/
 # the raw Gemini loader download is committed as static/trinetra_loader.mp4
 web/story/shot_1.mp4
 gemini_generated_video_*.mp4
+
+# saved analyses (scripts write them at run time; may contain uploaded-video results)
+data/history/
