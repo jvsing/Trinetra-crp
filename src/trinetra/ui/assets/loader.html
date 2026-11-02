@@ -1,281 +1,367 @@
-<!-- Run loader: plays static/trinetra_loader.mp4 in step with the real pipeline.
-     trinetra/ui/pages/workspace.py renders this once per run ({{RUN_ID}}, {{VIDEO_URL}} filled in) and then rewrites a hidden
-     #tn-feed element with each stage update; the script polls it, so the video is never re-mounted.
-     Progress shown is the number of finished pipeline steps, never an estimate. -->
+<!-- Run loader: a pop-up over the blurred workspace that walks the pipeline in five cards while the real
+     analysis runs. trinetra/ui/pages/workspace.py renders it once per run ({{RUN_ID}}, {{FILE_NAME}}, {{CLIP_URL}},
+     {{TRACKS_URL}} filled in) and then rewrites a hidden #tn-feed element with each stage update; the script polls it.
+     The picture on each card is the bundled sample with the app's own detector and tracker output (the same
+     animation as the landing page), labelled as such; the words, numbers and progress are this run's real stage
+     results, never an estimate. When the run finishes, the page moves on to its results. -->
 <style>
-  .tn-loader { --teal: #0f766e; --ink: #0f1a2a; --muted: #4b5767; --faint: #5d6877; --line: #e2e6eb; --red: #b42318;
-    margin: 4px 0 8px; font-family: Inter, system-ui, sans-serif; }
-  .tn-loader * { box-sizing: border-box; }
-  .tn-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .tn-modal { --teal: #0f766e; --ink: #0f1a2a; --muted: #4b5767; --faint: #5d6877; --line: #e2e6eb; --red: #b42318;
+    --prog: #5fd3a5; --np: #f3b562; --im: #ff7b6b;
+    position: fixed; inset: 0; z-index: 1000100; display: grid; place-items: center; padding: 24px;
+    background: rgba(247, 248, 250, .55); -webkit-backdrop-filter: blur(10px) saturate(.9); backdrop-filter: blur(10px) saturate(.9);
+    font-family: Inter, system-ui, sans-serif; color: var(--ink); animation: tn-modal-in .35s ease both; }
+  .tn-modal * { box-sizing: border-box; }
+  .tn-panel { width: min(980px, 100%); background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 40px 90px -30px rgba(15, 26, 42, .45), 0 2px 6px rgba(15, 26, 42, .06); animation: tn-panel-in .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes tn-modal-in { from { opacity: 0; } }
+  @keyframes tn-panel-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 
-  .tn-stage { position: relative; aspect-ratio: 16 / 9; background: #eceae6; overflow: hidden; }
-  .tn-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    transform-origin: 50% 45%; transition: filter .8s ease, transform 1.4s cubic-bezier(.4,0,.2,1); }
-  /* While a long stage holds the film, push in very slowly; ease back out when it moves on. */
-  .tn-loader.is-holding video { transform: scale(1.04); transition: filter .8s ease, transform 8s cubic-bezier(.3,0,.2,1); }
-  .tn-loader.is-failed video { filter: grayscale(1) brightness(1.04) contrast(.9); }
+  .tn-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .tn-head strong { font-size: 15px; font-weight: 600; }
+  .tn-head span.tn-file { color: var(--faint); font: 500 12.5px "JetBrains Mono", ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tn-chip { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--line); font: 500 12px Inter, sans-serif; white-space: nowrap; }
+  .tn-clock { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; color: var(--faint); }
+  .tn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: tn-pulse 1.4s ease-in-out infinite; }
+  .tn-modal.is-done .tn-dot { animation: none; }
+  .tn-modal.is-failed .tn-dot { background: var(--red); animation: none; }
+  @keyframes tn-pulse { 50% { opacity: .3; } }
 
-  .tn-chip { position: absolute; top: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 8px;
-    padding: 5px 10px; border-radius: 6px; background: #fff; border: 1px solid var(--line);
-    font: 500 12px/1 Inter, sans-serif; color: var(--ink); }
-  .tn-live { left: 12px; }
-  .tn-clock { right: 12px; font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-  .tn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); animation: tn-pulse 1.6s ease-out infinite; }
-  .tn-loader.is-done .tn-dot { animation: none; }
-  .tn-loader.is-failed .tn-dot { background: var(--red); animation: none; }
-  @keyframes tn-pulse { 50% { opacity: .35; } }
+  .tn-stage { padding: 18px 18px 6px; background: #f7f8fa; }
+  .tn-card { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 26px; align-items: center;
+    padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 48px -32px rgba(15,26,42,.35); opacity: 0; }
+  .tn-card.is-enter { animation: tn-card-in .6s cubic-bezier(.2, 1.25, .35, 1) both; }
+  .tn-card.is-enter .tn-scope { animation: tn-card-img .6s cubic-bezier(.2, 1.4, .35, 1) .06s both; }
+  .tn-card.is-enter .tn-words { animation: tn-card-txt .45s ease .2s both; }
+  .tn-card.is-leave { animation: tn-card-out .26s cubic-bezier(.6, 0, .9, .5) forwards; }
+  @keyframes tn-card-in { from { opacity: 0; transform: translateY(26px) scale(.95); } to { opacity: 1; transform: none; } }
+  @keyframes tn-card-img { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
+  @keyframes tn-card-txt { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes tn-card-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-40px) scale(.96) rotate(-1.5deg); } }
+  .tn-scope { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #0b0c0b; max-height: 46vh; width: 100%; }
+  .tn-scope video, .tn-scope canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tn-tag { position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 6px; background: rgba(11,12,11,.6);
+    color: #e6e9ec; font: 500 11px Inter, sans-serif; }
+  .tn-sheet { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1 / 1.3; background: #fff; border-radius: 8px; padding: 9% 7%;
+    transform: translate(-50%, 125%); transition: transform .8s cubic-bezier(.2,.8,.2,1); box-shadow: 0 30px 60px -20px rgba(0,0,0,.6);
+    display: flex; flex-direction: column; gap: 8%; }
+  .tn-sheet.is-on { transform: translate(-50%, -50%); }
+  .tn-sheet b { font-size: 13px; }
+  .tn-sheet i { display: block; height: 5%; background: #eef1f4; border-radius: 3px; }
+  .tn-sheet i.s { width: 60%; }
+  .tn-sheet em { margin-top: auto; font: 600 11px Inter, sans-serif; font-style: normal; color: var(--teal); }
 
-  .tn-caption { position: absolute; left: 12px; bottom: 12px; z-index: 2; max-width: min(440px, calc(100% - 24px));
-    padding: 12px 16px; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
-  .tn-step { font: 500 12px Inter, sans-serif; color: var(--teal); }
-  .tn-loader.is-failed .tn-step { color: var(--red); }
-  .tn-title { margin: 2px 0; font: 600 18px/1.3 Inter, sans-serif; letter-spacing: -.01em; color: var(--ink); }
-  .tn-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .tn-detail { margin: 6px 0 0; font: 500 12px/1.4 "JetBrains Mono", ui-monospace, monospace; color: var(--faint);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1em; }
-  .tn-swap { transition: opacity .25s ease; }
-  .tn-swap.is-out { opacity: 0; }
+  .tn-step { margin: 0 0 6px; color: var(--teal); font-size: 13px; font-weight: 600; }
+  .tn-modal.is-failed .tn-step { color: var(--red); }
+  .tn-title { margin: 0; font-size: clamp(24px, 2.6vw, 32px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 600; }
+  .tn-body { margin: 10px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+  .tn-facts { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .tn-facts li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; font-size: 13px; line-height: 1.45; color: var(--ink); }
+  .tn-facts li::before { content: ""; width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 1.5px solid #c3cad3; }
+  .tn-facts li.is-run::before { border-color: var(--teal); border-top-color: transparent; animation: tn-spin .8s linear infinite; }
+  .tn-facts li.is-ok::before { border: 0; background: var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 10px no-repeat; }
+  .tn-facts li.is-note::before { border: 0; background: #b45309; }
+  .tn-facts li.is-skip::before { border-style: dashed; }
+  .tn-facts li.is-bad::before { border: 0; background: var(--red); }
+  .tn-facts li span { color: var(--faint); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; display: block; }
+  @keyframes tn-spin { to { transform: rotate(360deg); } }
 
-  .tn-toasts { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); z-index: 3;
-    display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-  .tn-toast { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px;
-    background: var(--ink); color: #fff; font: 500 12.5px Inter, sans-serif; white-space: nowrap;
-    animation: tn-toast 2.6s ease forwards; }
-  .tn-toast b { color: #5eead4; font-weight: 600; }
-  .tn-toast span { color: #b8c2cd; font: 500 11px "JetBrains Mono", monospace; }
-  @keyframes tn-toast { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
+  .tn-steps { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 14px 0 12px; padding: 0;
+    font-size: 12.5px; color: #8a94a3; counter-reset: s; }
+  .tn-steps li { counter-increment: s; display: flex; align-items: center; gap: 7px; transition: color .3s; }
+  .tn-steps li::before { content: counter(s); width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; display: grid; place-items: center; font-size: 11px; }
+  .tn-steps li.done { color: var(--ink); }
+  .tn-steps li.done::before { content: "✓"; background: var(--teal); border-color: var(--teal); color: #fff; }
+  .tn-steps li.now { color: var(--ink); font-weight: 600; }
+  .tn-steps li.now::before { background: var(--ink); border-color: var(--ink); color: #fff; }
 
-  .tn-foot { display: flex; align-items: center; gap: 16px; padding: 14px 16px 16px; }
+  .tn-foot { display: flex; align-items: center; gap: 16px; padding: 12px 18px 14px; border-top: 1px solid var(--line); }
   .tn-progress { flex: 1; min-width: 0; }
-  .tn-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+  .tn-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 12.5px; color: var(--muted); }
   .tn-meta b { color: var(--ink); font-weight: 600; }
-  /* Shallow glass tube: one inset shadow for depth, solid teal liquid with a single highlight line. */
-  .tn-tube { position: relative; height: 12px; border-radius: 999px; background: #eef1f4;
-    box-shadow: inset 0 1px 2px rgba(15,26,42,.16); }
-  .tn-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px; background: var(--teal);
-    transition: width .6s cubic-bezier(.4,0,.2,1); }
-  .tn-fill::before { content: ""; position: absolute; left: 6px; right: 6px; top: 2px; height: 3px; border-radius: 999px;
-    background: rgba(255,255,255,.35); }
-  .tn-loader.is-failed .tn-fill { background: var(--red); }
-  .tn-ticks { position: absolute; inset: 0 6px; display: flex; justify-content: space-between; pointer-events: none; }
-  .tn-ticks i { width: 1px; height: 100%; background: rgba(15,26,42,.1); }
+  .tn-tube { height: 8px; border-radius: 999px; background: #eef1f4; overflow: hidden; }
+  .tn-fill { height: 100%; width: 0; border-radius: 999px; background: var(--teal); transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .tn-modal.is-failed .tn-fill { background: var(--red); }
+  .tn-hint { flex: none; font-size: 12px; color: var(--faint); }
 
-  @media (max-width: 640px) {
-    .tn-caption { position: static; max-width: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
-    .tn-stage { overflow: hidden; }
-    .tn-title { font-size: 16px; }
-    .tn-detail { display: none; }
+  @media (max-width: 720px) {
+    .tn-modal { padding: 10px; }
+    .tn-card { grid-template-columns: 1fr; gap: 14px; }
+    .tn-scope { max-height: 30vh; }
+    .tn-hint { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .tn-loader video, .tn-dot, .tn-toast, .tn-fill { animation: none !important; transition: none !important; transform: none !important; }
+    .tn-modal, .tn-panel, .tn-card, .tn-card *, .tn-dot, .tn-fill, .tn-facts li::before { animation: none !important; transition: none !important; }
+    .tn-card { opacity: 1; }
   }
   /* The progress feed is data only. */
   [data-testid="stElementContainer"]:has(#tn-feed), .stElementContainer:has(#tn-feed) { display: none; }
-  /* Hide the "View results" action until the film has caught up with the finished run. */
+  /* Hide the after-run controls while the pop-up is open. */
   html.tn-film-playing .st-key-tn_after_run, html.tn-film-playing .st-key-tn_after_film { display: none; }
 </style>
 
-<div class="tn-loader" data-run="{{RUN_ID}}">
-  <div class="tn-card">
+<div class="tn-modal" data-run="{{RUN_ID}}" role="dialog" aria-modal="true" aria-label="Analysis in progress">
+  <div class="tn-panel">
+    <div class="tn-head">
+      <strong>Analysing</strong><span class="tn-file">{{FILE_NAME}}</span>
+      <span class="tn-chip"><span class="tn-dot"></span><span class="tn-live">Running</span><span class="tn-clock" aria-label="Elapsed time">00:00</span></span>
+    </div>
     <div class="tn-stage">
-      <video src="{{VIDEO_URL}}" muted playsinline preload="auto" aria-hidden="true"></video>
-      <span class="tn-chip tn-live"><span class="tn-dot"></span><span class="tn-live-label">Analysing</span></span>
-      <span class="tn-chip tn-clock" aria-label="Elapsed time">00:00</span>
-      <div class="tn-toasts" aria-hidden="true"></div>
-      <div class="tn-caption" role="status" aria-live="polite">
-        <div class="tn-swap">
-          <div class="tn-step">Step 01 of 11</div>
-          <div class="tn-title">Checking your video</div>
-          <p class="tn-note">Reading the file and confirming it is a usable microscopy clip.</p>
+      <div class="tn-card">
+        <div class="tn-scope">
+          <video src="{{CLIP_URL}}" muted playsinline loop preload="auto" aria-hidden="true"></video>
+          <canvas width="640" height="480" aria-hidden="true"></canvas>
+          <div class="tn-sheet" aria-hidden="true"><b>Analysis report</b><i></i><i></i><i class="s"></i><i></i><i class="s"></i><em>PDF · JSON · CSV</em></div>
+          <span class="tn-tag">Illustration on the bundled sample</span>
         </div>
-        <p class="tn-detail"></p>
+        <div class="tn-words" role="status" aria-live="polite">
+          <p class="tn-step">Step 1 of 5</p>
+          <p class="tn-title">Preprocessing</p>
+          <p class="tn-body">Checking the video, sampling frames and preparing them for the network.</p>
+          <ul class="tn-facts"></ul>
+        </div>
       </div>
+      <ol class="tn-steps"><li>Preprocessing</li><li>Detection &amp; count</li><li>Tracking &amp; motility</li><li>Morphology</li><li>Writing the report</li></ol>
     </div>
     <div class="tn-foot">
       <div class="tn-progress">
-        <div class="tn-meta"><span><b class="tn-count">0</b> of 11 steps complete</span><span class="tn-eta">Starting</span></div>
-        <div class="tn-tube" role="progressbar" aria-label="Pipeline steps complete" aria-valuemin="0" aria-valuemax="11" aria-valuenow="0" aria-valuetext="0 of 11 steps complete">
-          <div class="tn-fill"></div><div class="tn-ticks"></div>
-        </div>
+        <div class="tn-meta"><span><b class="tn-count">0</b> of 11 pipeline steps complete</span><span class="tn-eta">Working</span></div>
+        <div class="tn-tube" role="progressbar" aria-label="Pipeline steps complete" aria-valuemin="0" aria-valuemax="11" aria-valuenow="0"><div class="tn-fill"></div></div>
       </div>
+      <span class="tn-hint">Keep this tab open until it finishes.</span>
     </div>
   </div>
 </div>
 
 <script>
 (() => {
-  const root = [...document.querySelectorAll('.tn-loader:not([data-ready])')].pop();
+  // Note: no tag-like text in this script (Streamlit's sanitizer drops scripts that contain markup), so the DOM
+  // is built with createElement and every comparison keeps a space after the less-than sign.
+  const root = [...document.querySelectorAll('.tn-modal:not([data-ready])')].pop();
   if (!root) return;
   root.dataset.ready = "1";
   const RUN = root.dataset.run;
   const $ = (s) => root.querySelector(s);
-  const video = $("video");
   const html = document.documentElement;
   html.classList.add("tn-film-playing");
 
-  // One entry per pipeline stage (trinetra/pipeline/runner.py STAGES): the part of the film that shows it
-  // [start, end] in seconds and the words the user sees.
+  // The eleven pipeline stages (trinetra/pipeline/runner.py STAGES), shown as five cards.
   const STAGES = [
-    ["ingestion",               0.0, 1.3, "Checking your video",  "Reading the file and confirming it is a usable microscopy clip."],
-    ["frame_extraction",        1.3, 2.6, "Sampling frames",      "Pulling evenly spaced frames out of the clip."],
-    ["preprocessing",           2.6, 3.1, "Cleaning each frame",  "Removing background haze so every cell stands out."],
-    ["detection",               3.1, 4.2, "Finding sperm heads",  "Locating every sperm head in every sampled frame."],
-    ["tracking",                4.2, 4.7, "Following each cell",  "Linking detections across frames into swim paths."],
-    ["motility",                4.7, 5.2, "Measuring movement",   "Sorting paths into progressive, non-progressive and immotile."],
-    ["morphology",              5.2, 5.6, "Checking shape",       "Measuring head size, elongation and outline."],
-    ["statistical_aggregation", 5.6, 6.2, "Adding it all up",     "Combining measurements and comparing them with annotations when available."],
-    ["visualization",           6.2, 7.2, "Drawing the charts",   "Turning the numbers into figures."],
-    ["report_generation",       7.2, 8.3, "Writing the report",   "Assembling the PDF, JSON and CSV outputs."],
-    ["llm_interpretation",      8.3, 10.0, "Reading the results", "Writing a plain-language summary of the findings."],
-  ].map(([key, a, b, title, note]) => ({ key, a, b, title, note }));
-  const N = STAGES.length;
+    ["ingestion", 0, "Video check"], ["frame_extraction", 0, "Frame sampling"], ["preprocessing", 0, "Preparation"],
+    ["detection", 1, "Detection"], ["tracking", 2, "Tracking"], ["motility", 2, "Motility"], ["morphology", 3, "Morphology"],
+    ["statistical_aggregation", 4, "Statistics"], ["visualization", 4, "Figures"], ["report_generation", 4, "Report"],
+    ["llm_interpretation", 4, "Written summary"],
+  ].map(([key, card, label]) => ({ key, card, label }));
+  const CARDS = [
+    { title: "Preprocessing", body: "Checking the video, sampling frames and preparing them for the network.", mode: "plain" },
+    { title: "Detection & count", body: "The trained YOLO11s model finds every sperm head in every sampled frame.", mode: "boxes" },
+    { title: "Tracking & motility", body: "Heads are linked frame to frame into swim paths, then sorted into progressive, non-progressive and immotile.", mode: "classes" },
+    { title: "Morphology", body: "The outline of each tracked head is measured: size, elongation and shape.", mode: "shape" },
+    { title: "Writing the report", body: "Statistics, figures, a plain-language summary and the 14-section report.", mode: "report" },
+  ];
+  const N = STAGES.length, NC = CARDS.length;
   const FINISHED = new Set(["completed", "warning", "skipped", "failed"]);
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let noFilm = false; // set when the film cannot load
-  const stills = () => reduced || noFilm;
-  const MIN_DWELL_MS = 900; // each step stays on screen at least this long, so its caption can be read
-
-  // Built with DOM calls: Streamlit's sanitizer drops any inline script whose text contains tag-like markup.
-  for (let k = 0; k <= N; k++) $(".tn-ticks").append(document.createElement("i"));
-
-  const state = STAGES.map(() => ({ status: "queued", msg: "", dur: null }));
-  let handedBack = false;
-  let raw = null, outcome = null, shown = 0, captionKey = "", captionReady = "", finishedClock = null;
+  const DWELL_MS = 1800;  // each card stays at least this long, so it can be read
+  const state = STAGES.map(() => ({ status: "queued", msg: "" }));
+  let raw = null, outcome = null, shown = -1, shownAt = 0, finishedClock = null, handedBack = false;
   const t0 = performance.now();
 
   // ---------- feed: the real pipeline state written by the workspace page ----------
   function readFeed() {
     const el = document.getElementById("tn-feed");
-    if (!el || el.dataset.run !== RUN || el.dataset.state === raw) return;
+    if (!el || el.dataset.run !== RUN) return;
+    if (el.dataset.error) { outcome = "failed"; if (finishedClock == null) finishedClock = clockText(); return; }
+    if (el.dataset.state === raw) return;
     raw = el.dataset.state;
     let incoming;
     try { incoming = JSON.parse(raw); } catch { return; }
-    incoming.forEach((s, i) => { if (state[i]) Object.assign(state[i], { status: s.status, msg: s.msg || "", dur: s.dur }); });
+    incoming.forEach((s, i) => { if (state[i]) Object.assign(state[i], { status: s.status, msg: s.msg || "" }); });
     if (state.some((s) => s.status === "failed")) outcome = "failed";
     else if (state.every((s) => FINISHED.has(s.status))) outcome = state.some((s) => s.status === "warning") ? "warning" : "done";
     if (outcome && finishedClock == null) finishedClock = clockText();
   }
+  // The card of the first stage not yet finished (NC when all are).
+  const realCard = () => { const i = state.findIndex((s) => !FINISHED.has(s.status)); return i === -1 ? NC : STAGES[i].card; };
 
-  // First stage the pipeline has not finished (N when all are done).
-  const realIndex = () => { const i = state.findIndex((s) => !FINISHED.has(s.status)); return i < 0 ? N : i; };
-  // Stage the film is showing. A part counts as shown 0.08 s before its end, earlier than the 0.04 s stopping
-  // point, so a hold at a stage's end always lets the caption move on.
-  const filmIndex = () => { const t = video.currentTime; const i = STAGES.findIndex((s) => t < s.b - 0.08); return i < 0 ? N : i; };
-  const filmEnded = () => video.duration > 0 && video.currentTime >= video.duration - 0.06;
-
-  // ---------- film: play each stage's part; ease into a hold at its end until that stage really finishes ----------
-  function steerVideo() {
-    if (!video.duration) return;
-    if (outcome === "failed") { if (!video.paused) video.pause(); root.classList.remove("is-holding"); return; }
-    const i = realIndex();
-    const limit = i >= N ? video.duration : Math.min(video.duration, STAGES[i].b);
-    if (reduced) { // stills only: jump to the end of the current part
-      if (!video.paused) video.pause();
-      if (Math.abs(video.currentTime - (limit - 0.05)) > 0.2) video.currentTime = Math.max(0, limit - 0.05);
-      return;
-    }
-    const left = limit - video.currentTime;
-    root.classList.toggle("is-holding", i < N && left < 0.06);
-    if (left < 0.04) { if (!video.paused) video.pause(); return; }
-    const seg = STAGES[Math.min(filmIndex(), N - 1)];
-    const base = Math.min(1.15, (seg.b - seg.a) / (MIN_DWELL_MS / 1000));
-    const target = Math.max(0.12, Math.min(base, (base * left) / 0.5));
-    const rate = video.playbackRate + (target - video.playbackRate) * 0.25;
-    if (Math.abs(video.playbackRate - rate) > 0.01) video.playbackRate = rate;
-    if (video.paused) video.play().catch(() => {});
+  // ---------- cards ----------
+  const card = $(".tn-card"), steps = [...root.querySelectorAll(".tn-steps li")];
+  function showCard(c) {
+    shown = c; shownAt = performance.now();
+    const enter = () => {
+      $(".tn-step").textContent = `Step ${c + 1} of ${NC}`;
+      $(".tn-title").textContent = CARDS[c].title;
+      $(".tn-body").textContent = CARDS[c].body;
+      mode = CARDS[c].mode; modeStart = performance.now();
+      $(".tn-sheet").classList.toggle("is-on", mode === "report");
+      renderFacts();
+      card.classList.remove("is-leave", "is-enter"); void card.offsetWidth; card.classList.add("is-enter");
+    };
+    if (card.classList.contains("is-enter")) { card.classList.add("is-leave"); setTimeout(enter, 260); } else enter();
+    steps.forEach((li, j) => { li.classList.toggle("done", j < c); li.classList.toggle("now", j === c); });
+  }
+  // The stages behind the shown card, with this run's real status and message.
+  let factsKey = "";
+  function renderFacts() {
+    const items = STAGES.map((s, i) => [s, state[i]]).filter(([s]) => s.card === shown);
+    const key = shown + JSON.stringify(items.map(([, st]) => [st.status, st.msg]));
+    if (key === factsKey) return;
+    factsKey = key;
+    const ul = $(".tn-facts");
+    ul.replaceChildren(...items.map(([s, st]) => {
+      const li = document.createElement("li");
+      li.className = { completed: "is-ok", warning: "is-note", skipped: "is-skip", failed: "is-bad", processing: "is-run" }[st.status] || "";
+      const name = document.createElement("div");
+      name.textContent = s.label;
+      if (st.msg) { const m = document.createElement("span"); m.textContent = st.msg; name.append(m); }
+      li.append(name);
+      return li;
+    }));
   }
 
-  // ---------- words and progress: follow the film, never ahead of the real pipeline ----------
   function narrate() {
-    const failed = state.findIndex((s) => s.status === "failed");
-    const target = failed >= 0 ? failed : stills() ? realIndex() : Math.min(realIndex(), filmIndex());
-    if (failed >= 0) shown = failed;
-    else while (shown < target) toast(shown++);
-    const complete = outcome && outcome !== "failed" && shown >= N && (stills() || filmEnded());
-    const i = Math.min(shown, N - 1);
+    const now = performance.now();
+    if (shown === -1) showCard(0);
+    const target = outcome === "failed" ? shown : Math.min(realCard(), NC - 1);
+    if (target > shown && now - shownAt >= DWELL_MS) showCard(shown + 1);
+    renderFacts();
+    const done = state.filter((s) => FINISHED.has(s.status)).length;
+    const complete = outcome && outcome !== "failed" && shown === NC - 1 && now - shownAt >= DWELL_MS;
     root.classList.toggle("is-failed", outcome === "failed");
     root.classList.toggle("is-done", !!complete);
+    if (outcome === "failed") { $(".tn-step").textContent = "Stopped"; $(".tn-body").textContent = "The analysis stopped. Closing to show the details."; }
+    if (complete) $(".tn-step").textContent = outcome === "warning" ? "Finished, with notes" : "Analysis complete";
+    $(".tn-count").textContent = done;
+    $(".tn-fill").style.width = `${(100 * done) / N}%`;
+    $(".tn-tube").setAttribute("aria-valuenow", String(done));
+    $(".tn-live").textContent = outcome === "failed" ? "Stopped" : complete ? "Complete" : "Running";
+    $(".tn-eta").textContent = outcome === "failed" ? "Stopped" : complete ? `Finished in ${finishedClock}` : "Working";
     if ((complete || outcome === "failed") && !handedBack) {
-      // Let the final caption be read, then re-run the page so its controls are enabled again.
+      // Let the last card be read, then re-run the page: it opens the results (or shows the error).
       handedBack = true;
+      steps.forEach((li) => li.classList.toggle("done", outcome !== "failed"));
       setTimeout(() => {
         const next = document.querySelector(".st-key-tn_after_film button");
         if (next) next.click(); else html.classList.remove("tn-film-playing");
-      }, 1600);
+      }, 1400);
     }
-
-    let step, title, note, detail;
-    if (outcome === "failed") {
-      step = `Stopped at step ${i + 1} of ${N}`; title = `${STAGES[i].title} failed`;
-      note = "The error is shown below."; detail = state[i].msg;
-    } else if (complete) {
-      step = `All ${N} steps finished`; title = outcome === "warning" ? "Analysis finished with notes" : "Analysis complete";
-      note = "Your results are ready."; detail = "";
-    } else {
-      step = `Step ${pad(i + 1)} of ${N}`; title = STAGES[i].title; note = STAGES[i].note;
-      detail = state[i].status === "skipped" ? "Skipped" : state[i].msg;
-    }
-    if (step + title !== captionKey) {
-      captionKey = step + title;
-      const box = $(".tn-swap");
-      box.classList.add("is-out");
-      setTimeout(() => {
-        $(".tn-step").textContent = step; $(".tn-title").textContent = title; $(".tn-note").textContent = note;
-        box.classList.remove("is-out");
-        captionReady = captionKey;
-      }, 200);
-    }
-    if (captionReady === captionKey) $(".tn-detail").textContent = detail || "";
-
-    const done = complete ? N : shown;
-    $(".tn-count").textContent = done;
-    $(".tn-fill").style.width = `${(100 * done) / N}%`;
-    const tube = $(".tn-tube");
-    if (tube.getAttribute("aria-valuenow") !== String(done)) {
-      tube.setAttribute("aria-valuenow", String(done));
-      tube.setAttribute("aria-valuetext", `${done} of ${N} steps complete`);
-    }
-    $(".tn-live-label").textContent = outcome === "failed" ? "Stopped" : complete ? "Complete" : "Analysing";
-    $(".tn-eta").textContent = outcome === "failed" ? "Stopped" : complete ? `Finished in ${finishedClock}` : "Working";
   }
 
-  function toast(i) {
-    const s = state[i];
-    const el = document.createElement("div");
-    el.className = "tn-toast";
-    const tick = document.createElement("b");
-    tick.textContent = s.status === "skipped" ? "–" : "✓";
-    const label = s.status === "skipped" ? "skipped" : s.status === "warning" ? "done, with a note" : "done";
-    el.append(tick, document.createTextNode(` ${STAGES[i].title}: ${label} `));
-    if (s.dur != null && s.status !== "skipped") {
-      const d = document.createElement("span");
-      d.textContent = `${(+s.dur).toFixed(1)} s`;
-      el.append(d);
+  // ---------- the picture: real detections and tracks on the bundled sample ----------
+  const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+  const C = { prog: "#5fd3a5", np: "#f3b562", im: "#ff7b6b" };
+  const view = { s: 1, x: 0, y: 0 };
+  let data = null, tracks = [], loose = [], mode = "plain", modeStart = 0;
+  fetch("{{TRACKS_URL}}").then((r) => r.json()).then((d) => {
+    data = d;
+    const byId = {};
+    loose = d.frames.map(() => []);
+    d.frames.forEach((f, i) => f.boxes.forEach(([x, y, w, h, , tid]) => {
+      const p = { i, x: x + w / 2, y: y + h / 2, w, h };
+      if (tid == null) loose[i].push(p); else (byId[tid] = byId[tid] || []).push(p);
+    }));
+    tracks = Object.entries(byId).map(([id, raw]) => ({ cls: d.classes[id], raw,
+      smooth: raw.map((q, n) => (n === 0 || n === raw.length - 1) ? q
+        : { ...q, x: (raw[n - 1].x + q.x + raw[n + 1].x) / 3, y: (raw[n - 1].y + q.y + raw[n + 1].y) / 3 }) }));
+  }).catch(() => {});
+  function at(pts, f) {
+    if (f < pts[0].i || f > pts[pts.length - 1].i + 0.999) return null;
+    let k = 0;
+    while (k + 1 < pts.length && pts[k + 1].i <= f) k++;
+    const p = pts[k], q = pts[k + 1];
+    if (!q || q.i - p.i > 3 || f - p.i < 1e-6) return f - p.i < 1 ? p : null;
+    const t = (f - p.i) / (q.i - p.i);
+    return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, w: p.w + (q.w - p.w) * t, h: p.h + (q.h - p.h) * t };
+  }
+  function fit() {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
+    canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    view.s = Math.max(canvas.width / 640, canvas.height / 480);
+    view.x = (canvas.width - 640 * view.s) / 2; view.y = (canvas.height - 480 * view.s) / 2;
+  }
+  new ResizeObserver(fit).observe(canvas);
+  function bracket(p, lit) {
+    const w = p.w + 4, h = p.h + 4, x = p.x - w / 2, y = p.y - h / 2, c = Math.min(w, h) * 0.32 + 1.5;
+    if (lit > 0) { ctx.fillStyle = `rgba(95,211,165,${0.35 * lit})`; ctx.fillRect(x, y, w, h); }
+    ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineWidth = 1.15; ctx.beginPath();
+    ctx.moveTo(x, y + c); ctx.lineTo(x, y); ctx.lineTo(x + c, y);
+    ctx.moveTo(x + w - c, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + c);
+    ctx.moveTo(x + w, y + h - c); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - c, y + h);
+    ctx.moveTo(x + c, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - c);
+    ctx.stroke();
+  }
+  function trail(t, f, head, color) {
+    const pts = t.smooth.filter((p) => p.i > f - 30 && p.i <= f);
+    if (!pts.length) return;
+    pts.push(head);
+    const tail = pts[0];
+    ctx.lineJoin = ctx.lineCap = "round"; ctx.beginPath();
+    pts.forEach((p, n) => (n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    const g = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+    g.addColorStop(0, color + "00"); g.addColorStop(1, color + "40");
+    ctx.strokeStyle = g; ctx.lineWidth = 5; ctx.stroke();
+    const g2 = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+    g2.addColorStop(0, color + "00"); g2.addColorStop(0.35, color + "99"); g2.addColorStop(1, color);
+    ctx.strokeStyle = g2; ctx.lineWidth = 1.8; ctx.stroke();
+  }
+  function render(f) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(view.s, 0, 0, view.s, view.x, view.y);
+    if (!data || mode === "plain") return;
+    if (mode === "report") { ctx.fillStyle = "rgba(11,12,11,.55)"; ctx.fillRect(0, 0, 640, 480); return; }
+    const idx = Math.floor(f), now = performance.now();
+    if (mode === "boxes") {
+      const k = Math.min(1, (now - modeStart) / 1200), scanY = k * 480;
+      const show = (p) => { if (p.y <= scanY) bracket(p, k === 1 ? 0 : Math.max(0, 1 - (scanY - p.y) / 60)); };
+      tracks.forEach((t) => { const p = at(t.raw, f); if (p) show(p); });
+      loose[idx].forEach(show);
+      if (k !== 1) { ctx.fillStyle = "rgba(95,211,165,.95)"; ctx.fillRect(0, scanY - 1, 640, 1.5); }
+      return;
     }
-    const box = $(".tn-toasts");
-    box.append(el);
-    while (box.children.length > 2) box.firstChild.remove();
-    setTimeout(() => el.remove(), 2700);
+    if (mode === "shape") {  // each head's outline, with its long and short axes
+      ctx.lineWidth = 1;
+      const draw = (p) => {
+        ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.w / 2 + 1, p.h / 2 + 1, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(95,211,165,.85)"; ctx.beginPath();
+        ctx.moveTo(p.x - p.w / 2, p.y); ctx.lineTo(p.x + p.w / 2, p.y); ctx.moveTo(p.x, p.y - p.h / 2); ctx.lineTo(p.x, p.y + p.h / 2); ctx.stroke();
+      };
+      tracks.forEach((t) => { const p = at(t.raw, f); if (p) draw(p); });
+      return;
+    }
+    const pulse = (Math.sin(now / 260) + 1) / 2;  // classes: paths coloured by motility class, immotile heads ringed
+    tracks.forEach((t) => {
+      const head = at(t.smooth, f);
+      if (!head) return;
+      if (t.cls !== "progressive" && t.cls !== "non_progressive") {
+        if (t.cls === "immotile") { ctx.strokeStyle = C.im; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(head.x, head.y, Math.max(head.w, head.h) / 2 + 2, 0, Math.PI * 2); ctx.stroke(); }
+        return;
+      }
+      const color = t.cls === "progressive" ? C.prog : C.np;
+      trail(t, f, head, color);
+      ctx.fillStyle = color + "33"; ctx.beginPath(); ctx.arc(head.x, head.y, 5 + 2 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(head.x, head.y, 2.6, 0, Math.PI * 2); ctx.fill();
+    });
   }
 
   const pad = (n) => String(n).padStart(2, "0");
   const clockText = () => { const s = Math.floor((performance.now() - t0) / 1000); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
 
-  // A fixed timer rather than requestAnimationFrame, which browsers throttle hard in some windows.
-  const timer = setInterval(tick, 33);
-  function tick() {
+  // A fixed timer for the state (browsers throttle animation frames in some windows), frames for the picture.
+  const timer = setInterval(() => {
     if (!root.isConnected) { clearInterval(timer); html.classList.remove("tn-film-playing"); return; }
     readFeed();
-    steerVideo();
     narrate();
-    const c = finishedClock ?? clockText(); // the clock stops when the pipeline does
+    const c = finishedClock ?? clockText();
     if ($(".tn-clock").textContent !== c) $(".tn-clock").textContent = c;
-  }
-
+  }, 60);
+  const frame = () => {
+    if (!root.isConnected) return;
+    if (data) render(Math.min(data.frames.length - 1, video.currentTime * data.sampling_fps));
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
   video.muted = true;
-  video.playsInline = true;
-  video.addEventListener("loadedmetadata", () => { if (!reduced) video.play().catch(() => {}); });
-  // If the film cannot load, fall back to step-only progress so the results action is never hidden for good.
-  video.addEventListener("error", () => { noFilm = true; video.remove(); root.querySelector(".tn-stage").style.aspectRatio = "auto"; });
+  video.play().catch(() => {});
+  video.addEventListener("error", () => { $(".tn-tag").textContent = "Sample clip unavailable"; });
 })();
 </script>

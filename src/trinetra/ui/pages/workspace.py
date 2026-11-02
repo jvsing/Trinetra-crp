@@ -18,8 +18,10 @@ from trinetra.ui import state as S
 from trinetra.ui.present import fmt_bytes, fmt_seconds, fmt_timestamp, short_id
 
 LOADER_HTML = ui.ASSETS_DIR / "loader.html"
-LOADER_VIDEO_URL = "app/static/trinetra_loader.mp4"  # static/ is served because enableStaticServing is on
-SOURCE_LABELS = {S.SOURCE_SAMPLE: "Bundled sample", S.SOURCE_UPLOAD: "Upload a video"}
+# The loader's picture: the bundled sample with the app's own detections and tracks (scripts/build_landing_assets.py).
+LOADER_CLIP_URL = "app/static/sample_clip.mp4"  # static/ is served because enableStaticServing is on
+LOADER_TRACKS_URL = "app/static/demo_tracks.json"
+SOURCE_LABELS = {S.SOURCE_SAMPLE: "Bundled test videos", S.SOURCE_UPLOAD: "Upload a video"}
 ENGINE_LABELS = {S.ENGINE_YOLO: "Trained model (YOLO11s)", S.ENGINE_CLASSICAL: "Classical baseline (heuristic)"}
 
 settings = get_settings()
@@ -256,47 +258,68 @@ def render_stepper(is_running: bool) -> None:
 
 start = running and not problems
 render_stepper(start)
-st.button("Analyse video", type="primary", key="analyse", icon=":material/play_arrow:",
-          on_click=S.request_run, disabled=bool(problems) or running)
-for problem in problems:
-    ui.callout("neutral", "Not ready to analyse", problem)
 
-if start:
-    cfg = S.build_config(values, yolo_ok)
-    run_id = uuid.uuid4().hex
-    st.html(LOADER_HTML.read_text(encoding="utf-8").replace("{{RUN_ID}}", run_id).replace("{{VIDEO_URL}}", LOADER_VIDEO_URL),
-            unsafe_allow_javascript=True)
-    feed = st.empty()
 
-    def on_progress(stages) -> None:
-        payload = [{"key": s.name, "status": s.status, "msg": s.message, "dur": s.duration_s} for s in stages]
-        feed.html(f'<div id="tn-feed" hidden data-run="{run_id}" data-state="{html.escape(json.dumps(payload))}"></div>')
+def run_facts() -> list[tuple[str, str]]:
+    engine = values["cfg_engine"] if yolo_ok else S.ENGINE_CLASSICAL
+    return [("Video", selection.name if selection else "None selected"),
+            ("Frames", f"up to {values['cfg_max_frames']} at {values['cfg_sampling_fps']}/s"),
+            ("Detector", "YOLO11s" if engine == S.ENGINE_YOLO else "Classical"),
+            ("Accuracy", "measured" if selection and selection.has_ground_truth else "not measured")]
 
-    interpreter = ReportInterpreter(settings.groq_api_key, settings.groq_model, settings.groq_endpoint)
-    try:
-        output = run_analysis(selection.path, selection.name, cfg,
-                              load_ground_truth() if selection.has_ground_truth else None, interpreter, on_progress)
-    except Exception as exc:  # noqa: BLE001 — stage failures are handled inside run_analysis; this is anything else
-        ui.callout("error", "The analysis could not run", f"{type(exc).__name__}: {exc}. Your input and settings are kept; "
-                   "try again, and if it persists check the server log.")
-    else:
-        S.record(S.HistoryEntry(output, selection.name, str(selection.path), selection.source, selection.key))
-        latest = S.history()[0]
-        render_stepper(False)
-    # Widgets drawn during this run are disabled until the script runs again. The loader presses this button once
-    # its film has caught up (it is hidden while the film plays); without JavaScript the user presses it.
-    with st.container(key="tn_after_film"):
-        st.button("Continue", key="after_film", icon=":material/check:")
 
-if latest:
-    r = latest.result
-    heading = "Latest analysis" if selection and latest.input_key == selection.key else "Previous analysis"
-    with st.container(key="tn_after_run", border=True):
-        st.html(f'<div class="tn-report-title"><strong>{heading}: '
-                f'{html.escape(latest.video_name)}</strong>{ui.badge(r["status"])}</div>'
-                f'<div class="tn-report-meta">Analysis <code>{short_id(latest.analysis_id)}</code> · '
-                f'{fmt_timestamp(r.get("created_at"))}</div>')
-        with st.container(horizontal=True, gap="small"):
-            ui.page_action(ui.PAGES["results"][0], "View results", key="view_results",
-                           query={"analysis": latest.analysis_id}, icon_name=":material/arrow_forward:")
-            ui.page_action(ui.PAGES["reports"][0], "All reports", key="reports", primary=False)
+with side:
+    with ui.panel("run", "Run analysis", "Validation to report and summary, all 11 steps on this server.", step=3):
+        ui.meta_list(run_facts())
+        st.button("Analyse video", type="primary", key="analyse", icon=":material/play_arrow:",
+                  on_click=S.request_run, disabled=bool(problems) or running, width="stretch")
+        for problem in problems:
+            ui.callout("neutral", "Not ready to analyse", problem)
+        if run_error := st.session_state.pop("run_error", None):  # set below; shown once the pop-up has closed
+            ui.callout("error", "The analysis could not run", run_error)
+
+        if start:
+            cfg = S.build_config(values, yolo_ok)
+            run_id = uuid.uuid4().hex
+            loader = (LOADER_HTML.read_text(encoding="utf-8").replace("{{RUN_ID}}", run_id)
+                      .replace("{{FILE_NAME}}", html.escape(selection.name))
+                      .replace("{{CLIP_URL}}", LOADER_CLIP_URL).replace("{{TRACKS_URL}}", LOADER_TRACKS_URL))
+            st.html(loader, unsafe_allow_javascript=True)
+            feed = st.empty()
+
+            def on_progress(stages) -> None:
+                payload = [{"key": s.name, "status": s.status, "msg": s.message, "dur": s.duration_s} for s in stages]
+                feed.html(f'<div id="tn-feed" hidden data-run="{run_id}" data-state="{html.escape(json.dumps(payload))}"></div>')
+
+            interpreter = ReportInterpreter(settings.groq_api_key, settings.groq_model, settings.groq_endpoint)
+            finished_id = None
+            try:
+                output = run_analysis(selection.path, selection.name, cfg,
+                                      load_ground_truth(selection.sample) if selection.has_ground_truth else None, interpreter, on_progress)
+            except Exception as exc:  # noqa: BLE001 — stage failures are handled inside run_analysis; this is anything else
+                st.session_state["run_error"] = (f"{type(exc).__name__}: {exc}. Your input and settings are kept; "
+                                                 "try again, and if it persists check the server log.")
+                feed.html(f'<div id="tn-feed" hidden data-run="{run_id}" data-error="1"></div>')  # lets the pop-up close
+            else:
+                S.record(S.HistoryEntry(output, selection.name, str(selection.path), selection.source, selection.key))
+                latest = S.history()[0]
+                render_stepper(False)
+                if latest.result["status"] != "failed":
+                    finished_id = latest.analysis_id
+            # Widgets drawn during this run are disabled until the script runs again. The loader presses this button
+            # once its last card has been read (it is hidden while the pop-up is open); without JavaScript the user
+            # presses it. A finished run then opens its results; a failed one stays here with the error.
+            with st.container(key="tn_after_film"):
+                st.button("Continue", key="after_film", icon=":material/check:",
+                          on_click=S.request_results if finished_id else None, args=(finished_id,) if finished_id else None)
+
+    if latest:
+        r = latest.result
+        heading = "Latest analysis" if selection and latest.input_key == selection.key else "Previous analysis"
+        with st.container(key="tn_after_run"):
+            with ui.panel("latest", heading, latest.video_name, aside=ui.badge(r["status"])):
+                ui.meta_list([("Analysis", short_id(latest.analysis_id)), ("Created", fmt_timestamp(r.get("created_at")))])
+                with st.container(horizontal=True, gap="small"):
+                    ui.page_action(ui.PAGES["results"][0], "View results", key="view_results",
+                                   query={"analysis": latest.analysis_id}, icon_name=":material/arrow_forward:")
+                    ui.page_action(ui.PAGES["reports"][0], "All reports", key="reports", primary=False)
